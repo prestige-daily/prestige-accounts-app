@@ -779,7 +779,7 @@ function manualDayCard(dr) {
   if (!f) {
     if (!dr) {
       return '<div class="sec"><h2>إدخال يدوي لأرقام اليوم</h2><div class="card">' +
-        '<p class="tiny">مفيش أرقام لليوم ده من برنامج التشغيل. اكتب أرقام اليوم بالإيد — بتتحسب في شاشة اليوم ودفاتر المحافظ وقائمة الدخل زي ما لو جت من التشغيل.</p>' +
+        '<p class="tiny">مفيش أرقام مسجلة لليوم ده. اكتب أرقام اليوم بالإيد — بتتحسب في شاشة اليوم ودفاتر المحافظ وقائمة الدخل.</p>' +
         '<button class="primary" onclick="mdOpen()">اكتب أرقام اليوم</button></div></div>';
     }
     var wl = WALLETS.filter(function (w) { return w.on; });
@@ -801,7 +801,7 @@ function manualDayCard(dr) {
       }).join('') +
       '<p class="tiny">الأرقام دي مكتوبة بالإيد' + (dr.by ? ' · ' + esc(dr.by) : '') +
         '. داخلة في شاشة اليوم ودفاتر المحافظ وقائمة الدخل زي أرقام التشغيل بالظبط. ' +
-        'لو اليوم ده جاله أرقام من التشغيل، ما بيتكتبش فوقها — يتلغي اليوم الأول من «إلغاء اليوم».</p>' +
+        'لو اليوم ده متسجل بالإيد، ما بيتكتبش فوقه — يتلغي اليوم الأول من «إلغاء اليوم».</p>' +
       '<button class="ghost" onclick="mdOpen()" style="width:100%;margin-top:10px">تعديل أرقام اليوم</button>' +
     '</div></div>';
   }
@@ -877,7 +877,7 @@ function mdSave() {
       return;
     }
     var e = (r && r.error) || '';
-    if (e === 'pulled') toast('اليوم ده جاله أرقام من التشغيل — الغيه الأول');
+    if (e === 'pulled') toast('اليوم ده متسجل بالإيد — الغيه الأول');
     else if (e === 'wallet_sum') toast('توزيع المحافظ مش مساوي الإجمالي');
     else if (e === 'empty') toast('اكتب مبالغ اليوم');
     else toast('مش اتحفظ. جرب تاني');
@@ -1058,7 +1058,7 @@ function viewExpenses() {
   var h = body +
     '<div class="hero"><div class="lbl">مصروفات ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + rows.length + ' حركة · من التشغيل <span dir="ltr">' + num(e.fromStaff) + '</span> · يدوي <span dir="ltr">' + num(e.manual) + '</span></div></div>';
+      '<div class="sub">' + rows.length + ' حركة · يدوي <span dir="ltr">' + num(e.manual) + '</span></div></div>';
   var bwl = e.byWallet || [];
 
   h += '<div class="sec"><h2>المصروف دفع من أنهي محفظة</h2><div class="card">' +
@@ -1067,7 +1067,7 @@ function viewExpenses() {
         '<div class="sub"><span dir="ltr">' + fmt(b.count) + '</span> مصروف</div></div>' +
         '<div class="amt red">' + money(b.total) + '</div></div>';
     }).join('') : '<div class="empty">مفيش مصروفات الشهر ده</div>') +
-    '<p class="tiny">مصروف الكاش — سواء جاي من التشغيل أو يدوي — داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
+    '<p class="tiny">مصروف الكاش داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
   '</div></div>';
 
   h += '<div class="sec"><h2>بالبند</h2><div class="card">' +
@@ -1165,7 +1165,7 @@ function viewAdvances() {
   var h = body +
     '<div class="hero"><div class="lbl">سلف ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(a.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(a.count) + ' سلفة · من التشغيل <span dir="ltr">' + fmt(a.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(a.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(a.count) + ' سلفة · يدوي <span dir="ltr">' + fmt(a.manual) + '</span></div></div>';
 
   var bwl = a.byWallet || [];
   h += '<div class="sec"><h2>السلف مدفوعة من أنهي محفظة</h2><div class="card">' +
@@ -1283,7 +1283,7 @@ function viewDeductions() {
   var h = body +
     '<div class="hero"><div class="lbl">جزاءات ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.totalMoney) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(d.count) + ' جزاء · ' + fmt(d.totalDays) + ' يوم · من التشغيل <span dir="ltr">' + fmt(d.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(d.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(d.count) + ' جزاء · ' + fmt(d.totalDays) + ' يوم · يدوي <span dir="ltr">' + fmt(d.manual) + '</span></div></div>';
 
   var wl = d.byWorker || [];
   h += '<div class="sec"><h2>الجزاء على كل موظف <span class="more">' + wl.length + '</span></h2><div class="card">' +
@@ -1415,7 +1415,7 @@ function viewTechPct() {
   var h = body +
     '<div class="hero"><div class="lbl">نسب فنيين ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(t.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(t.count) + ' نسبة · ' + fmt((t.byTech || []).length) + ' فني · من التشغيل <span dir="ltr">' + fmt(t.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(t.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(t.count) + ' نسبة · ' + fmt((t.byTech || []).length) + ' فني · يدوي <span dir="ltr">' + fmt(t.manual) + '</span></div></div>';
 
   var days = t.byDay || [];
   function tpRow(x) {
@@ -1502,7 +1502,7 @@ function viewSupPct() {
   var h = body +
     '<div class="hero"><div class="lbl">نسب مشرفين ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt((d.bySup || []).length) + ' مشرف · من التشغيل <span dir="ltr">' + fmt(d.totalStaff) + '</span> · يدوي <span dir="ltr">' + fmt(d.totalManual) + '</span></div></div>';
+      '<div class="sub">' + fmt((d.bySup || []).length) + ' مشرف · يدوي <span dir="ltr">' + fmt(d.totalManual) + '</span></div></div>';
 
   var sl = d.bySup || [];
   h += '<div class="sec"><h2>إجمالي الشهر على كل مشرف <span class="more">' + sl.length + '</span></h2><div class="card">' +
@@ -1552,7 +1552,7 @@ function viewSupPct() {
 function viewSpPayCard() {
   var f = S.spPay;
   return '<div class="sec"><h2>دفع نسبة ' + esc(f.sup) + '</h2><div class="card">' +
-    '<p class="tiny" style="margin-bottom:8px">المبلغ من التشغيل: <b>' + money(f.amount) + '</b> · ' + esc(monthAr(f.month)) + ' · ' + esc(f.branch) + '</p>' +
+    '<p class="tiny" style="margin-bottom:8px">المبلغ: <b>' + money(f.amount) + '</b> · ' + esc(monthAr(f.month)) + ' · ' + esc(f.branch) + '</p>' +
     '<div class="field"><label>تاريخ الدفع</label><input class="inp" id="p_date" type="date" value="' + esc(f.date || S.date) + '"></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
@@ -1769,10 +1769,10 @@ function viewProtFilms() {
             : num(x.laborLeft) > 0.009
               ? '<span class="pill" style="border-color:#b4552d;color:#e08a5f">متبقي مصنعية ' + fmt(x.laborLeft) + '</span>'
               : '<span class="pill" style="border-color:#2f6b4a;color:#3fbf7f">المصنعية مسددة</span>') + '</div>' +
-          (x.indicative ? '<div class="sub" style="color:#d4af37">إرشادي — من التشغيل، مش مسجل ولا بينزل فلوس</div>' : '') +
+          (x.indicative ? '<div class="sub" style="color:#d4af37">إرشادي — مش مسجل ولا بينزل فلوس</div>' : '') +
           line('حل و تركيب', fmt(x.fit) + (x.fitSrc === 'manual'
             ? ' <span class="pill" style="border-color:#d4af37;color:#d4af37">معدّل مانيوال</span>'
-            : (num(x.fitAuto) > 0 ? ' <span class="pill">من التشغيل</span>'
+            : (num(x.fitAuto) > 0 ? ' <span class="pill">مسجل</span>'
                                   : ' <span class="pill">مفيش مسجل في التشغيل</span>'))) +
           line('عمولة', fmt(x.commission)) +
           line('<b>المكسب</b>', '<b class="' + (num(x.profit) < 0 ? 'red' : 'green') + '">' + fmt(x.profit) + '</b>') +
@@ -1818,7 +1818,7 @@ function viewProtFilmForm() {
     preBox(f, 'protFilmForm', 'laborPre') +
     '<div class="two"><div class="field"><label>حل و تركيب</label><input class="inp" id="pfx_fit" inputmode="decimal" value="' + esc(num(f.fit) || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>عمولة</label><input class="inp" id="pfx_comm" inputmode="decimal" value="' + esc(f.commission || '') + '" placeholder="0"></div></div>' +
-    '<p class="tiny" style="margin:-4px 0 10px">حل وتركيب بيتقرا من التشغيل لوحده (' +
+    '<p class="tiny" style="margin:-4px 0 10px">حل وتركيب بيتحسب لوحده (' +
       (num(f.fitAuto) > 0 ? money(f.fitAuto) + (f.fitCar ? ' · ' + esc(f.fitCar) : '') : 'مفيش مسجل') +
       '). لو غيّرت الرقم بيتحفظ مانيوال' +
       (f.fitSrc === 'manual' ? ' — <a href="#" id="pfx_fitreset" style="color:#d4af37">رجّع لرقم التشغيل</a>' : '') + '.</p>' +
@@ -2247,7 +2247,7 @@ function viewMats() {
   var h = body +
     '<div class="hero"><div class="lbl">خامات تشغيل ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(d.count) + ' سطر · مانيوال بالكامل · مفيش حاجة من التشغيل</div></div>';
+      '<div class="sub">' + fmt(d.count) + ' سطر · مانيوال بالكامل</div></div>';
 
   var bw = d.byWallet || [];
   if (bw.length) {
@@ -4050,7 +4050,7 @@ function bind() {
       sds.disabled = false;
       if (r && r.ok) {
         S.sdPay = null;
-        toast(pl.how === 'ops' ? ('اتسجل من التشغيل ✓ ' + moneyTxt(r.amount) + ' ج — مفيش خصم من محفظة')
+        toast(pl.how === 'ops' ? ('اتسجل ✓ ' + moneyTxt(r.amount) + ' ج — مفيش خصم من محفظة')
                                : ('اتسجل ✓ ونزل منصرف في دفتر ' + wLabel(pl.wallet)));
         loadSupDay(); return;
       }
