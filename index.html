@@ -5112,8 +5112,12 @@ function bootTokenReady(r) {
     call('acctOpen', { dev: acctDev(), adm: S.adm }, function (r) {
       if (bootTokenReady(r)) return;
       if (r && r.error === 'device') {
-        /* جهاز مش متسجل: اللينك لوحده مش كفاية */
-        S.screen = 'login'; S.loginStep = 2; S.devErr = '';
+        call('accAdmState', {}, function (st) {
+          if (st && st.ok && st.has === false) { S.screen = 'login'; S.loginStep = 4; S.err = ''; }
+          else { S.screen = 'login'; S.loginStep = 2; S.devErr = ''; }
+          render();
+        });
+        return;
       } else { S.screen = 'login'; S.loginStep = 1; }
       render();
     });
