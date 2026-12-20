@@ -221,7 +221,7 @@ if (/[?&]mock=1/.test(location.search)) document.write('<scr' + 'ipt src="mock.j
    Single page. Reads the same Apps Script backend as the staff app.
    Every call carries the admin token (p.adm). No staff data paths.
    ============================================================ */
-var API = 'https://script.google.com/macros/s/AKfycbyZb0ln4kR-e30EFcGQbr9VkBDYZRTYGMsOEb_67lV2doTZOWR8imTGzi2AlHltkBcgCQ/exec';
+var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
 var KEY = 'prestige_acct_v1';
 var BRANCHES = ['رشدي', 'الشاطبي', 'مصر الجديدة'];
 /* المحافظ: كل واحدة دفتر زي الخزينة بالظبط. on:false = مسجلة ومقفولة.
@@ -3287,7 +3287,7 @@ function viewAccForm() {
 function loadAccounts() {
   S.logRecent = null; loadLogRecent();
   S.accs = null; render();
-  call('acctPeople', { month: S.month }, function (r) {
+  call('acctPeople', { month: S.month, branch: S.branch }, function (r) {
     S.accs = r || { ok: false, error: 'net' };
     if (S.screen === 'accounts') render();
   });
