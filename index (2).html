@@ -221,7 +221,7 @@ if (/[?&]mock=1/.test(location.search)) document.write('<scr' + 'ipt src="mock.j
    Single page. Reads the same Apps Script backend as the staff app.
    Every call carries the admin token (p.adm). No staff data paths.
    ============================================================ */
-var API = 'https://script.google.com/macros/s/AKfycbxxwchaGhNex79c8BzZ5Ylg9CrLOX4LW633GX03MF8tzrsZnlMPTv8YMvReYfDDeqFkSQ/exec';
+var API = 'https://script.google.com/macros/s/AKfycbyZb0ln4kR-e30EFcGQbr9VkBDYZRTYGMsOEb_67lV2doTZOWR8imTGzi2AlHltkBcgCQ/exec';
 var KEY = 'prestige_acct_v1';
 var BRANCHES = ['رشدي', 'الشاطبي', 'مصر الجديدة'];
 /* المحافظ: كل واحدة دفتر زي الخزينة بالظبط. on:false = مسجلة ومقفولة.
@@ -1058,7 +1058,7 @@ function viewExpenses() {
   var h = body +
     '<div class="hero"><div class="lbl">مصروفات ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + rows.length + ' حركة · من التشغيل <span dir="ltr">' + num(e.fromStaff) + '</span> · يدوي <span dir="ltr">' + num(e.manual) + '</span></div></div>';
+      '<div class="sub">' + rows.length + ' حركة · يدوي <span dir="ltr">' + num(e.manual) + '</span></div></div>';
   var bwl = e.byWallet || [];
 
   h += '<div class="sec"><h2>المصروف دفع من أنهي محفظة</h2><div class="card">' +
@@ -1165,7 +1165,7 @@ function viewAdvances() {
   var h = body +
     '<div class="hero"><div class="lbl">سلف ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(a.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(a.count) + ' سلفة · من التشغيل <span dir="ltr">' + fmt(a.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(a.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(a.count) + ' سلفة · يدوي <span dir="ltr">' + fmt(a.manual) + '</span></div></div>';
 
   var bwl = a.byWallet || [];
   h += '<div class="sec"><h2>السلف مدفوعة من أنهي محفظة</h2><div class="card">' +
@@ -1283,7 +1283,7 @@ function viewDeductions() {
   var h = body +
     '<div class="hero"><div class="lbl">جزاءات ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.totalMoney) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(d.count) + ' جزاء · ' + fmt(d.totalDays) + ' يوم · من التشغيل <span dir="ltr">' + fmt(d.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(d.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(d.count) + ' جزاء · ' + fmt(d.totalDays) + ' يوم · يدوي <span dir="ltr">' + fmt(d.manual) + '</span></div></div>';
 
   var wl = d.byWorker || [];
   h += '<div class="sec"><h2>الجزاء على كل موظف <span class="more">' + wl.length + '</span></h2><div class="card">' +
@@ -1415,7 +1415,7 @@ function viewTechPct() {
   var h = body +
     '<div class="hero"><div class="lbl">نسب فنيين ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(t.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(t.count) + ' نسبة · ' + fmt((t.byTech || []).length) + ' فني · من التشغيل <span dir="ltr">' + fmt(t.fromStaff) + '</span> · يدوي <span dir="ltr">' + fmt(t.manual) + '</span></div></div>';
+      '<div class="sub">' + fmt(t.count) + ' نسبة · ' + fmt((t.byTech || []).length) + ' فني · يدوي <span dir="ltr">' + fmt(t.manual) + '</span></div></div>';
 
   var days = t.byDay || [];
   function tpRow(x) {
@@ -1502,7 +1502,7 @@ function viewSupPct() {
   var h = body +
     '<div class="hero"><div class="lbl">نسب مشرفين ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt((d.bySup || []).length) + ' مشرف · من التشغيل <span dir="ltr">' + fmt(d.totalStaff) + '</span> · يدوي <span dir="ltr">' + fmt(d.totalManual) + '</span></div></div>';
+      '<div class="sub">' + fmt((d.bySup || []).length) + ' مشرف · يدوي <span dir="ltr">' + fmt(d.totalManual) + '</span></div></div>';
 
   var sl = d.bySup || [];
   h += '<div class="sec"><h2>إجمالي الشهر على كل مشرف <span class="more">' + sl.length + '</span></h2><div class="card">' +
@@ -2247,7 +2247,7 @@ function viewMats() {
   var h = body +
     '<div class="hero"><div class="lbl">خامات تشغيل ' + esc(monthAr(S.month)) + (S.branch ? ' · ' + esc(S.branch) : '') + '</div>' +
       '<div class="big">' + money(d.total) + '<span>ج.م</span></div>' +
-      '<div class="sub">' + fmt(d.count) + ' سطر · مانيوال بالكامل · مفيش حاجة من التشغيل</div></div>';
+      '<div class="sub">' + fmt(d.count) + ' سطر · مانيوال بالكامل</div></div>';
 
   var bw = d.byWallet || [];
   if (bw.length) {
