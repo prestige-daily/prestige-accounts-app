@@ -392,7 +392,7 @@ var ERRTXT = {
   date: 'التاريخ مش صحيح',
   branch: 'اختار الفرع الأول',
   channel: 'اختار طريقة الدفع',
-  wallet: 'اختار المحفظة',
+  wallet: 'اختار مصدر الدفع',
   closed: 'الشهر مقفول — افتحه الأول',
   notfound: 'الحركة مش موجودة',
   timeout: 'الاتصال اتأخر — راجع الحركة قبل ما تعيدها',
@@ -422,7 +422,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 46;
+var APP_VER = 47;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -1228,13 +1228,15 @@ function viewExpenses() {
       '<div class="sub">' + rows.length + ' حركة · يدوي <span dir="ltr">' + num(e.manual) + '</span></div></div>';
   var bwl = e.byWallet || [];
 
-  h += '<div class="sec"><h2>المصروف دفع من أنهي محفظة</h2><div class="card">' +
+  h += '<div class="sec"><h2>المصروف مدفوع من فين</h2><div class="card">' +
     (bwl.length ? bwl.map(function (b) {
-      return '<div class="row"><div><div class="nm">' + esc(b.label) + '</div>' +
-        '<div class="sub"><span dir="ltr">' + fmt(b.count) + '</span> مصروف</div></div>' +
+      return '<div class="row"><div><div class="nm"' + (b.rev ? ' style="color:#d4af37"' : '') + '>' + esc(b.label) + '</div>' +
+        '<div class="sub"><span dir="ltr">' + fmt(b.count) + '</span> مصروف' +
+          (b.rev ? ' · مش خارج من أي خزنة' : '') + '</div></div>' +
         '<div class="amt red">' + money(b.total) + '</div></div>';
     }).join('') : '<div class="empty">مفيش مصروفات الشهر ده</div>') +
-    '<p class="tiny">مصروف الكاش داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
+    '<p class="tiny">«من إيراد اليوم» مصروفات الموظف صرفها من الإيراد قبل ما يسلّم — بتتحسب تكلفة في الميزان ومش بتنزل من أي خزنة. ' +
+      'مصروف الكاش داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
   '</div></div>';
 
   h += '<div class="sec"><h2>بالبند</h2><div class="card">' +
@@ -1248,7 +1250,7 @@ function viewExpenses() {
       return '<div class="row"><div><div class="nm">' + esc(x.item || x.catLabel || '') + '</div>' +
         '<div class="sub">' + esc(dateAr(x.date)) + ' · ' + esc(x.branch || '') +
         ' · <b>' + 'يدوي' + '</b>' + (x.by ? ' · ' + esc(x.by) : '') +
-        ' · دفعها: ' + esc(x.walletLabel || 'كاش') +
+        ' · ' + (x.rev ? '<b style="color:#d4af37">من إيراد اليوم — مفيش حركة في أي خزنة</b>' : ('دفعها: ' + esc(x.walletLabel || 'كاش'))) +
         (x.pre ? ' · <b style="color:#d4af37">مسجّل قبل كده في طريقة الدفع</b>' : (x.posted ? ' · <b style="color:#7ddc8f">نزل حركة في طريقة الدفع</b>' : '')) +
         (x.catLabel ? ' · ' + esc(x.catLabel) : '') + (x.paidBy ? ' · دفعها ' + esc(x.paidBy) : '') +
         (x.note ? ' · ' + esc(x.note) : '') +
@@ -1279,11 +1281,14 @@ function viewExpForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="f_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="f_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="f_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
-    '<div class="field"><label class="lb">دفعها من (المحفظة) *</label><div class="chips wrap">' +
+    '<div class="field"><label class="lb">مصدر الدفع *</label><div class="chips wrap">' +
+      '<button type="button" data-ew="rev" class="' + (f.wallet === 'rev' ? 'on' : '') + '" style="border-color:#d4af37">من إيراد اليوم</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-ew="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">المصروف بينزل حركة خارجة في طريقة الدفع اللي تختارها، وبيتحسب تكلفة في الميزان — مرة واحدة.</p></div>' +
+      '<p class="tiny"><b style="color:#d4af37">من إيراد اليوم</b> = الموظف صرف المصروف من الإيراد نفسه قبل ما يسلّم. ' +
+        'المصروف بيتسجل وبيتحسب تكلفة في الميزان، بس <b>مش بينزل من أي خزنة ولا طريقة دفع</b>. ' +
+        'أي مصدر تاني بينزل حركة خارجة في طريقة الدفع اللي تختارها — مرة واحدة.</p></div>' +
     '<div class="field"><label class="lb">مسجّل قبل كده في طريقة الدفع؟</label>' +
       '<button type="button" data-epre="1" style="width:100%;border-radius:12px;padding:13px;font-size:14px;border:1px solid ' + (f.pre ? '#d4af37' : '#2a2a2a') + ';background:' + (f.pre ? 'rgba(212,175,55,.16)' : 'transparent') + ';color:' + (f.pre ? '#d4af37' : '#a8a29a') + ';font-weight:800">' +
         (f.pre ? '✓ متعلّم: مسجّل قبل كده في طريقة الدفع — مش هينزل حركة' : 'علّم هنا لو مسجّله في طريقة الدفع قبل كده') + '</button>' +
@@ -1536,10 +1541,21 @@ function openEdit(tab, id) {
   var rows = editRowsOf(tab), r = null, i;
   for (i = 0; i < rows.length; i++) if (rows[i].id === id) r = rows[i];
   if (!r) return;
-  S.editForm = { tab: tab, id: id, row: r, err: '' };
+  S.editForm = { tab: tab, id: id, row: r, err: '', wallet: r.wallet || '' };
   render();
 }
 
+function editSrcChips(f) {
+  var cur = f.wallet || (f.row && f.row.wallet) || '';
+  var h = '<div class="field"><label class="lb">مصدر الدفع *</label><div class="chips wrap">' +
+    '<button type="button" data-ewe="rev" class="' + (cur === 'rev' ? 'on' : '') + '" style="border-color:#d4af37">من إيراد اليوم</button>';
+  WALLETS.filter(function (w) { return w.on; }).forEach(function (w) {
+    h += '<button type="button" data-ewe="' + esc(w.k) + '" class="' + (cur === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
+  });
+  h += '</div><p class="tiny">لو غيّرت المصدر: حركة المحفظة القديمة تتشال، والجديدة تتعمل. ' +
+    'و«من إيراد اليوم» مفيش معاها أي حركة في أي خزنة.</p></div>';
+  return h;
+}
 function viewEditCard() {
   var f = S.editForm, r = f.row;
   var label = f.tab === 'exp' ? 'مصروف' : f.tab === 'adv' ? 'سلفة' : 'جزاء';
@@ -1560,6 +1576,7 @@ function viewEditCard() {
       ((r.staffAmount != null && r.staffAmount !== r.amount) ? ' · في التشغيل: ' + money(r.staffAmount) + ' زي ما هو' : '') +
       ((r.staffDays != null && r.staffDays !== r.days) ? ' · في التشغيل: ' + fmt(r.staffDays) + ' يوم زي ما هو' : '') + '</p>' +
     inputs +
+    (f.tab === 'exp' ? editSrcChips(f) : '') +
     (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + f.err + '</div>' : '') +
     '<button class="primary" id="e_save">حفظ التعديل</button>' +
     '<button class="ghost" id="e_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -4350,6 +4367,13 @@ function bind() {
       openEdit(v[0], v[1]);
     };
   });
+  document.querySelectorAll('[data-ewe]').forEach(function (b) {
+    b.onclick = function () {
+      if (!S.editForm) return;
+      S.editForm.wallet = this.getAttribute('data-ewe');
+      chipPick(this);
+    };
+  });
   var asp = document.getElementById('addSp');
   if (asp) asp.onclick = function () {
     var d = S.sp || {};
@@ -4540,11 +4564,14 @@ function bind() {
     if (!ok) { S.editForm.err = 'المبلغ أو الأيام لازم تكون أكبر من صفر.'; render(); return; }
     es.disabled = true;
     var tab = S.editForm.tab;
-    call('acctStaffRowEdit', { tab: tab, id: S.editForm.id, fields: flds }, function (r) {
+    var ewal = (tab === 'exp') ? (S.editForm.wallet || '') : '';
+    call('acctStaffRowEdit', { tab: tab, id: S.editForm.id, fields: flds, wallet: ewal }, function (r) {
       es.disabled = false;
       if (r && r.ok) {
         S.editForm = null;
-        toast(r.unchanged ? 'مفيش تغيير' : 'اتسجل ✓ في الحسابات بس — التشغيل زي ما هو');
+        toast(r.unchanged ? 'مفيش تغيير' : (tab === 'exp' && ewal === 'rev'
+          ? 'اتسجل ✓ من إيراد اليوم — مفيش حركة في أي خزنة'
+          : 'اتسجل ✓ — حركة المحفظة اتزامنت مع السطر'));
         if (tab === 'exp') loadExpenses(); else if (tab === 'adv') loadAdvances(); else loadDeductions();
         return;
       }
@@ -4641,9 +4668,10 @@ function bind() {
                pre: !!(S.expForm && S.expForm.pre) };
     if (!String(p2.catText || '').trim()) { toast('اكتب البند الأول'); return; }
     if (!(Number(p2.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!p2.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
+    if (!p2.wallet) { toast('اختار مصدر الدفع'); return; }
     p2.__line = String(p2.catText).trim();
-    p2.__sub = (p2.paidBy ? 'دفعها ' + p2.paidBy : '') + (p2.pre ? ' · مسجّل قبل كده' : '');
+    p2.__sub = (p2.wallet === 'rev' ? 'من إيراد اليوم · مفيش حركة في أي خزنة' : ('دفعها: ' + wLabel(p2.wallet))) +
+               (p2.paidBy ? ' · ' + p2.paidBy : '') + (p2.pre ? ' · مسجّل قبل كده' : '');
     cartRows('expCart').push(p2);
     S.expForm = { cat: (S.expForm && S.expForm.cat) || '', date: p2.date, wallet: p2.wallet };
     toast('اتضاف للسلة (' + cartCount('expCart') + ')');
@@ -4659,13 +4687,14 @@ function bind() {
       return;
     }
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
+    if (!payload.wallet) { toast('اختار مصدر الدفع'); return; }
     fs.disabled = true;
     call('acctExpenseAdd', payload, function (r) {
       fs.disabled = false;
       if (r && r.ok) {
         S.expForm = null;
-        toast('اتحفظ ✓ واتحسب في ميزان الفرع');
+        toast(r && r.rev ? 'اتحفظ ✓ من إيراد اليوم — مفيش حركة في أي خزنة، واتحسب في ميزان الفرع'
+                         : 'اتحفظ ✓ واتحسب في ميزان الفرع');
         loadExpenses(); return;
       }
       if (r && r.error === 'dayclosed') { toast('اليوم ده مقفول في التشغيل — افتحه الأول'); return; }
