@@ -422,7 +422,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 49;
+var APP_VER = 50;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -432,8 +432,30 @@ function showUpdateBar(v) {
                 '<button id="updnow">تحديث دلوقتي</button>';
   document.body.appendChild(d);
   var b = document.getElementById('updnow');
-  if (b) b.onclick = function () { b.disabled = true; location.reload(); };
+  if (b) b.onclick = function () { b.disabled = true; hardReload(); };
 }
+/* تحديث حقيقي: بنفتح رابط جديد بكويري، فالويب فيو (الـAPK) والمتصفح مايقدروش
+   يخدموا النسخة القديمة من الكاش. location.reload لوحدها بترجع الملف المخزّن
+   لأن GitHub Pages بيبعت max-age=600. */
+function hardReload() {
+  try {
+    var u = location.href.split('#')[0].replace(/([?&])v=[^&]*/g, '$1').replace(/[?&]$/, '');
+    u += (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
+    location.replace(u);
+  } catch (e) { location.reload(); }
+}
+/* جوه الـAPK (Android WebView): أول تحميل في الجلسة بياخد رابط بإصدار،
+   فالصفحة القديمة ماتفضلش معلّقة في كاش الويب فيو بعد أي تحديث. */
+(function () {
+  try {
+    var ua = navigator.userAgent || '';
+    if (ua.indexOf('; wv)') < 0 && ua.indexOf('Version/4.0') < 0) return;
+    if (/[?&]v=/.test(location.search)) return;
+    if (sessionStorage.getItem('acc_vq') === '1') return;
+    sessionStorage.setItem('acc_vq', '1');
+    location.replace(location.href.split('#')[0] + (location.search ? '&' : '?') + 'v=' + Date.now());
+  } catch (e) {}
+})();
 function checkUpdate(force) {
   if (!S.adm) return;
   try {
