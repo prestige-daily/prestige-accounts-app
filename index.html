@@ -421,7 +421,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 53;
+var APP_VER = 54;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -2971,9 +2971,13 @@ function loadPartners() {
 function viewReport() {
   var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
     '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
-    '<button class="ghost" id="exportPdf" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">PDF</button>' +
-    '<button class="ghost" id="exportXls" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">Excel</button>' +
-    '<button class="ghost" id="shareWa" style="border-radius:999px;padding:9px 16px;border-color:#25d366;color:#25d366">واتساب</button></div>' +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px">' +
+    '<button class="ghost" id="exportPdf" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">تحميل PDF</button>' +
+    '<button class="ghost" id="exportXls" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">تحميل Excel</button>' +
+    '<button class="ghost" id="sendPdf" style="border-radius:999px;padding:9px 16px;border-color:#25d366;color:#25d366">إرسال PDF</button>' +
+    '<button class="ghost" id="sendXls" style="border-radius:999px;padding:9px 16px;border-color:#25d366;color:#25d366">إرسال Excel</button>' +
+    '</div>' +
     branchChips();
   var m = S.monthData;
   if (!m) return shell(body + '<div class="spin"></div>');
@@ -3106,7 +3110,33 @@ function plSaveFile(b64, name, mime) {
     toast('الملف نزل ✓');
   } catch (e) { toast('مش قادر أنزّل الملف'); }
 }
+/* جسر التطبيق (WebView): لو موجود بنبعته الملف على طول.
+   العقد: window.AndroidShare.shareFile(base64, fileName, mimeType) ويرجّع true لو استلم.
+   بنقبل كذا اسم/شكل عشان الصفحة تشتغل مع أي نسخة من الغلاف. */
+function plNativeBridge() {
+  var cands = [];
+  function add(obj, fn, style) { if (obj && typeof obj[fn] === 'function') cands.push({ obj: obj, fn: fn, style: style }); }
+  try {
+    add(window.AndroidShare, 'shareFile', 'args');
+    add(window.AndroidShare, 'share', 'args');
+    add(window.AndroidBridge, 'shareFile', 'args');
+    add(window.Android, 'shareFile', 'args');
+    add(window.InstinctShare, 'shareFile', 'args');
+    add(window.NativeShare, 'shareFile', 'args');
+    if (typeof window.shareFileBase64 === 'function') cands.push({ obj: window, fn: 'shareFileBase64', style: 'args' });
+  } catch (e) {}
+  return cands.length ? cands[0] : null;
+}
 function plShareFile(b64, name, mime) {
+  /* ١) جسر التطبيق */
+  var br = plNativeBridge();
+  if (br) {
+    try {
+      var ok = br.obj[br.fn](b64, name, mime);
+      if (ok !== false) { toast('الملف راح للمشاركة'); return; }
+    } catch (eB) {}
+  }
+  /* ٢) مشاركة الملفات في المتصفح */
   try {
     var blob = plB64ToBlob(b64, mime);
     var file = new File([blob], name, { type: mime });
@@ -3115,9 +3145,9 @@ function plShareFile(b64, name, mime) {
       return;
     }
   } catch (e) {}
-  /* لو المتصفح مش بيدعم مشاركة ملفات: ننزّل الملف ونقول له يبعته من واتساب */
+  /* ٣) مفيش مشاركة: ننزّل الملف ونقول له صريح */
   plSaveFile(b64, name, mime);
-  toast('الملف نزل — ابعته من واتساب كملف');
+  toast('مفيش مشاركة مباشرة على الجهاز — الملف اتحفظ، ابعته من واتساب كملف');
 }
 function noMoveLine(p) {
   var nm = (p && p.noMove) || {};
@@ -4942,12 +4972,20 @@ function bind() {
       } else toast('مش قادر أجهّز الملف');
     });
   };
-  var shWa = document.getElementById('shareWa');
-  if (shWa) shWa.onclick = function () {
-    toast('بجهّز الملف للمشاركة...');
+  var sPdf = document.getElementById('sendPdf');
+  if (sPdf) sPdf.onclick = function () {
+    toast('بجهّز الـ PDF للإرسال...');
     call('acctPLPdf', { month: S.month, branch: S.branch }, function (r) {
       if (!(r && r.ok && r.pdfBase64)) { toast('مش قادر أجهّز الملف'); return; }
       plShareFile(r.pdfBase64, r.pdfName || plFileName('pdf'), 'application/pdf');
+    });
+  };
+  var sXls = document.getElementById('sendXls');
+  if (sXls) sXls.onclick = function () {
+    toast('بجهّز الـ Excel للإرسال...');
+    call('acctPLBook', { month: S.month, branch: S.branch }, function (r) {
+      if (!(r && r.ok && r.xlsxBase64)) { toast('مش قادر أجهّز الملف'); return; }
+      plShareFile(r.xlsxBase64, r.xlsxName || plFileName('xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     });
   };
   var cc = document.getElementById('closeCash');
