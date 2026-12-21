@@ -1881,6 +1881,7 @@ function viewProtFilms() {
     }).join('') : '<div class="empty">مفيش أفلام حماية الشهر ده في عمليات الفرع</div>') +
     '<p class="tiny">كل حاجة هنا بتتكتب بالإيد — مفيش أي قراءة من برنامج التشغيل. سعر البيع والعميل والتليفون والعربية ونوع الفيلم والفيلم والمصنعية والمدفوع وطريقته والعمولة وحل وتركيب، كله من الفورم ده. المكسب = سعر البيع − الفيلم − المصنعية − حل وتركيب − العمولة. دفع الفيلم ودفع المصنعية بينزلوا حركة خارجة في طريقة الدفع اللي تختارها، ولو علّمت «مسجّل قبل كده في طريقة الدفع» مفيش حركة بتتعمل.</p>' +
   '</div></div>';
+  if (cartCount('filmCart')) h = topInsert(h, filmCartBox());
   if (S.protFilmForm) h = topInsert(h, viewProtFilmForm());
   return shell(h);
 }
@@ -1923,6 +1924,7 @@ function viewProtFilmForm() {
     '<div class="field"><label>ملاحظة</label><input class="inp" id="pfx_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<p class="tiny">الصفر مسموح: سعر الفيلم أو المصنعية ممكن يكون ٠ من غير أي تحذير. المتبقي بيتحسب لوحده: السعر − المدفوع. المحفظة إجبارية لو فيه مبلغ مدفوع بس.</p>' +
     '<button class="primary" id="pfx_save">حفظ البيانات</button>' +
+    '<button class="ghost" id="pfx_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     (f.saved ? '<button class="ghost" id="pfx_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">مسح البيانات</button>' : '') +
     '<button class="ghost" id="pfx_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -3656,7 +3658,7 @@ function clearBranchData() {
   S.must = null; S.mustForm = null;
   S.vendors = null; S.vendorForm = null; S.vendorRow = null; S.vendorPick = '';
   S.chanLed = null; S.expCart = []; S.advCart = []; S.dedCart = []; S.purCart = [];
-  S.matCart = []; S.rentCart = []; S.custCart = []; S.mustCart = []; S.vrowCart = [];
+  S.matCart = []; S.rentCart = []; S.custCart = []; S.mustCart = []; S.vrowCart = []; S.filmCart = [];
   S.log = null; S.logSrc = ''; S.logRecent = null;
   S.editForm = null;
   S.chanForm = null; S.accForm = null;
@@ -3934,6 +3936,54 @@ function cartSave(key, route) {
   });
 }
 
+/* ===== سلة أفلام الحماية =====
+   الصف في السلة بيشيل الفيلم كله (فيلم + مصنعية + حل وتركيب + عمولة + طرق الدفع)،
+   وبيتعرض كسطر مختصر بيتفتح على التفاصيل. الحفظ مرة واحدة: كل الصفوف أو ولا حاجة. */
+function filmRowTotal(r) { return num(r.filmPaid) + num(r.laborPaid); }
+function filmCartBox() {
+  var c = cartRows('filmCart');
+  if (!c.length) return '';
+  var paid = 0, sale = 0;
+  c.forEach(function (r) { paid += filmRowTotal(r); sale += num(r.sale); });
+  return '<div class="sec"><h2>قبل الحفظ <span class="more">' + c.length + '</span></h2><div class="card">' +
+    c.map(function (r, i) {
+      var d = [];
+      if (r.filmType) d.push('نوع الفيلم: ' + esc(r.filmType));
+      if (num(r.filmCost) || num(r.filmPaid)) d.push('الفيلم: تكلفة ' + money(num(r.filmCost)) + ' · مدفوع ' + money(num(r.filmPaid)) + (r.filmMethod ? ' · ' + esc(wLabel(r.filmMethod)) : ''));
+      if (num(r.labor) || num(r.laborPaid)) d.push('المصنعية: ' + money(num(r.labor)) + ' · مدفوع ' + money(num(r.laborPaid)) + (r.laborMethod ? ' · ' + esc(wLabel(r.laborMethod)) : ''));
+      if (num(r.fit)) d.push('حل وتركيب: ' + money(num(r.fit)));
+      if (num(r.commission)) d.push('عمولة: ' + money(num(r.commission)));
+      if (num(r.sale)) d.push('البيع: ' + money(num(r.sale)));
+      if (r.warranty) d.push('ضمان: ' + esc(r.warranty));
+      if (r.supplier) d.push('مورّد: ' + esc(r.supplier));
+      if (r.note) d.push('ملاحظة: ' + esc(r.note));
+      if (r.pre) d.push('الفيلم مسجّل قبل كده في طريقة الدفع');
+      if (r.pre2) d.push('المصنعية مسجّلة قبل كده في طريقة الدفع');
+      return '<div class="row"><div style="flex:1;min-width:0">' +
+        '<div class="nm">' + esc(r.__line || '') + ' · ' + money(filmRowTotal(r)) + '</div>' +
+        '<div class="sub">' + esc(r.__sub || '') + '</div>' +
+        '<details style="margin-top:6px"><summary class="tiny" style="cursor:pointer;color:#d4af37">التفاصيل</summary>' +
+          '<div class="tiny" style="line-height:1.9;margin-top:6px">' + d.join('<br>') + '</div>' +
+        '</details></div>' +
+        '<div class="chips"><button class="editbtn" data-cartx="filmCart|' + i + '">شيل</button></div></div>';
+    }).join('') +
+    '<div class="row"><div class="nm">إجمالي المدفوع</div><div class="val" dir="ltr">' + fmt(paid) + '</div></div>' +
+    (sale ? '<div class="row"><div class="nm">إجمالي البيع</div><div class="val" dir="ltr">' + fmt(sale) + '</div></div>' : '') +
+    '<button class="primary" id="film_save_all">حفظ الكل (' + c.length + ')</button>' +
+    '<p class="tiny">الحفظ مرة واحدة: يا كل الصفوف بتنزل يا ولا صف. لو أي صف فيه مشكلة، اللي اتحفظ قبله بيترجع والسلة تفضل زي ما هي.</p>' +
+  '</div></div>';
+}
+function filmCartSave() {
+  var c = cartRows('filmCart');
+  if (!c.length) return;
+  var rows = c.map(function (r) { var o = {}, k; for (k in r) if (k.indexOf('__') !== 0) o[k] = r[k]; return o; });
+  call('acctFilmBatchSave', { branch: S.branch, date: S.date, rows: rows }, function (res) {
+    if (res && res.ok) { S.filmCart = []; toast('اتحفظ ' + res.saved + ' فيلم ✓'); cacheClear(); loadProtFilms(); return; }
+    if (res && res.error === 'row') { toast('مفيش حاجة اتحفظت — صف ' + res.row + ': ' + (res.why || '')); return; }
+    toast('مش اتحفظ — ' + errTxt(res));
+  });
+}
+
 /* ============ قائمة اختيار بعنوان ثابت ============
    كل قائمة منسدلة بتتحول لشيت بيطلع من تحت، وفوقه عنوان الحقل نفسه
    ويفضل ثابت وهو بيعمل سكرول في الاختيارات. */
@@ -4073,6 +4123,8 @@ function bind() {
       if (S.screen === 'cash') loadCash();
     };
   });
+  var fsa = document.getElementById('film_save_all');
+  if (fsa) fsa.onclick = function () { fsa.disabled = true; filmCartSave(); };
   document.querySelectorAll('[data-rowdel]').forEach(function (b) {
     b.onclick = function () {
       var v = String(this.getAttribute('data-rowdel')).split('|');
@@ -4986,6 +5038,31 @@ function bindExtra() {
     ev.preventDefault();
     var fi = document.getElementById('pfx_fit'), ff = S.protFilmForm || {};
     if (fi) fi.value = (typeof num === 'function' ? num(ff.fitAuto) : ff.fitAuto) || '';
+  };
+  var pfxA = document.getElementById('pfx_add');
+  if (pfxA) pfxA.onclick = function () {
+    var g6 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var f6 = S.protFilmForm || {};
+    var q = { date: f6.date, branch: f6.branch, jobId: f6.jobId, line: f6.line, customer: f6.customer,
+              phone: f6.phone, car: f6.car, service: f6.service, sale: f6.sale, method: f6.method,
+              filmType: g6('pfx_type'), warranty: g6('pfx_war'), supplier: g6('pfx_sup'),
+              filmCost: g6('pfx_fcost'), filmPaid: g6('pfx_fpaid'), filmMethod: f6.filmMethod || '',
+              labor: g6('pfx_labor'), laborPaid: g6('pfx_lpaid'), laborMethod: f6.laborMethod || '',
+              fit: g6('pfx_fit'), commission: g6('pfx_comm'), note: g6('pfx_note') };
+    q.pre = !!f6.filmPre;
+    q.pre2 = !!f6.laborPre;
+    if (Number(q.filmPaid) > 0 && !q.filmMethod) { toast('اختار طريقة دفع الفيلم'); return; }
+    if (Number(q.laborPaid) > 0 && !q.laborMethod) { toast('اختار طريقة دفع المصنعية'); return; }
+    if (!(Number(q.filmCost) > 0) && !(Number(q.labor) > 0) && !(Number(q.filmPaid) > 0) && !(Number(q.laborPaid) > 0)) {
+      toast('اكتب بيانات الفيلم أو المصنعية الأول'); return;
+    }
+    q.__line = (q.customer || q.car || q.filmType || 'فيلم حماية');
+    q.__sub = [q.car, q.filmType, q.jobId, q.date ? dateAr(q.date) : ''].filter(function (x) { return !!x; }).join(' · ');
+    cartRows('filmCart').push(q);
+    S.protFilmForm = { date: q.date, branch: q.branch, customer: '', car: '', phone: '', service: '', sale: '', method: '',
+                       jobId: '', line: '', filmMethod: '', laborMethod: '' };
+    toast('اتضاف للسلة (' + cartCount('filmCart') + ')');
+    render();
   };
   var pfxS = document.getElementById('pfx_save');
   if (pfxS) pfxS.onclick = function () {
