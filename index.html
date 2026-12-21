@@ -1723,6 +1723,7 @@ function viewMust() {
     }).join('') : '<div class="empty">لسه مفيش صرف الشهر ده</div>') +
     '<p class="tiny">صرف بس — مفيش حساب له/عليه ولا رصيد. كل سطر بينزل منصرف واحد في دفتر المحفظة اللي تختارها في نفس تاريخه، وبيدخل في بند «مصطفى اكسسوارات» في قائمة الدخل.</p>' +
   '</div></div>';
+  if (cartCount('mustCart')) h = topInsert(h, cartBoxHtml('mustCart', 'acctMustSave'));
   if (S.mustForm) h = topInsert(h, viewMustForm());
   return shell(h);
 }
@@ -1744,7 +1745,8 @@ function viewMustForm() {
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
     preBox(f, 'mustForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="mu_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
-    '<button class="primary" id="mu_save">حفظ الصرف</button>' +
+'<button class="ghost" id="mu_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
+        '<button class="primary" id="mu_save">حفظ الصرف</button>' +
     (editing ? '<button class="ghost" id="mu_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف السطر</button>' : '') +
     '<button class="ghost" id="mu_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -1976,6 +1978,7 @@ function viewVendors() {
     '<p class="tiny">المستحق = الإجمالي − المصروف. المصروف بينزل منصرف واحد في دفتر المحفظة اللي تختارها، والمحفظة إجبارية لو فيه مصروف.</p>' +
   '</div></div>';
   if (S.vendorForm) h = topInsert(h, viewVendorForm());
+  if (cartCount('vrowCart')) h = topInsert(h, cartBoxHtml('vrowCart', 'acctVendorRowSave'));
   if (S.vendorRow) h = topInsert(h, viewVendorRowForm());
   return shell(h);
 }
@@ -2015,7 +2018,8 @@ function viewVendorRowForm() {
       '<p class="tiny">إجبارية لو المصروف أكبر من صفر — بينزل منصرف واحد في دفترها. المستحق = الإجمالي − المصروف.</p></div>' +
     preBox(f, 'vendorRow') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="vr_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
-    '<button class="primary" id="vr_save">حفظ الحركة</button>' +
+'<button class="ghost" id="vr_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
+        '<button class="primary" id="vr_save">حفظ الحركة</button>' +
     (editing ? '<button class="ghost" id="vr_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الحركة</button>' : '') +
     '<button class="ghost" id="vr_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -2143,6 +2147,7 @@ function viewCust() {
     }).join('') : '<div class="empty">مفيش حركات عهدة الشهر ده</div>') +
     '<p class="tiny">التسليم بينزل منصرف من المحفظة، والرد بينزل وارد فيها، والتسوية بتقلل الرصيد بس (فلوس اتصرفت بفواتير ومش راجعة للمحفظة).</p>' +
   '</div></div>';
+  if (cartCount('custCart')) h = topInsert(h, cartBoxHtml('custCart', 'acctCustSave'));
   if (S.custForm) h = topInsert(h, viewCustForm());
   return shell(h);
 }
@@ -2176,7 +2181,8 @@ function viewCustForm() {
         '<p class="tiny">' + (kind === 'hand' ? 'التسليم بينزل منصرف في دفتر المحفظة.' : 'الرد بينزل وارد في دفتر المحفظة.') + ' إجبارية.</p></div>') +
     preBox(f, 'custForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="c_note" value="' + esc(f.note || '') + '" placeholder="سبب العهدة / تفاصيل التسوية"></div>' +
-    '<button class="primary" id="c_save">حفظ الحركة</button>' +
+'<button class="ghost" id="c_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
+        '<button class="primary" id="c_save">حفظ الحركة</button>' +
     (editing ? '<button class="ghost" id="c_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الحركة</button>' : '') +
     '<button class="ghost" id="c_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -2222,6 +2228,7 @@ function viewRent() {
     }).join('') : '<div class="empty">لسه مفيش إيجار الشهر ده</div>') +
     '<p class="tiny">كل سطر بينزل منصرف واحد في دفتر المحفظة اللي تختارها (طريقة الدفع) في نفس تاريخه، وبيدخل في بند «ايجار» في قائمة الدخل.</p>' +
   '</div></div>';
+  if (cartCount('rentCart')) h = topInsert(h, cartBoxHtml('rentCart', 'acctRentSave'));
   if (S.rentForm) h = topInsert(h, viewRentForm());
   return shell(h);
 }
@@ -2243,7 +2250,8 @@ function viewRentForm() {
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
     preBox(f, 'rentForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="r_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
-    '<button class="primary" id="r_save">حفظ الإيجار</button>' +
+'<button class="ghost" id="r_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
+        '<button class="primary" id="r_save">حفظ الإيجار</button>' +
     (editing ? '<button class="ghost" id="r_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف السطر</button>' : '') +
     '<button class="ghost" id="r_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -2359,6 +2367,7 @@ function viewMats() {
     }).join('') : '<div class="empty">لسه مفيش خامات الشهر ده</div>') +
     '<p class="tiny">كل سطر بينزل منصرف واحد في دفتر المحفظة اللي تختارها (طريقة الدفع) في نفس تاريخه.</p>' +
   '</div></div>';
+  if (cartCount('matCart')) h = topInsert(h, cartBoxHtml('matCart', 'acctMatSave'));
   if (S.matForm) h = topInsert(h, viewMatForm());
   return shell(h);
 }
@@ -2389,7 +2398,8 @@ function viewMatForm() {
       '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
     preBox(f, 'matForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="m_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
-    '<button class="primary" id="m_save">حفظ الخامة</button>' +
+'<button class="ghost" id="m_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
+        '<button class="primary" id="m_save">حفظ الخامة</button>' +
     (editing ? '<button class="ghost" id="m_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">حذف الخامة</button>' : '') +
     '<button class="ghost" id="m_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
@@ -3632,6 +3642,7 @@ function clearBranchData() {
   S.must = null; S.mustForm = null;
   S.vendors = null; S.vendorForm = null; S.vendorRow = null; S.vendorPick = '';
   S.chanLed = null; S.expCart = []; S.advCart = []; S.dedCart = []; S.purCart = [];
+  S.matCart = []; S.rentCart = []; S.custCart = []; S.mustCart = []; S.vrowCart = [];
   S.log = null; S.logSrc = ''; S.logRecent = null;
   S.editForm = null;
   S.chanForm = null; S.accForm = null;
@@ -3876,14 +3887,16 @@ var _lastFormOpen = false;
    نفس النمط في كل الشاشات: صفوف بتتجمع في السلة، ونداء واحد بيحفظهم كلهم على السيرفر. */
 function cartRows(key) { if (!S[key]) S[key] = []; return S[key]; }
 function cartCount(key) { return (S[key] || []).length; }
+/* مبلغ الصف: الشاشات بتسميه amount أو total أو qty×price */
+function rowAmount(r) { return num(r.amount) || num(r.total) || (num(r.qty) * num(r.price)); }
 function cartBoxHtml(key, route) {
   var c = cartRows(key);
   if (!c.length) return '';
   var tot = 0;
-  c.forEach(function (r) { tot += num(r.amount); });
+  c.forEach(function (r) { tot += rowAmount(r); });
   return '<div class="sec"><h2>قبل الحفظ <span class="more">' + c.length + '</span></h2><div class="card">' +
     c.map(function (r, i) {
-      return '<div class="row"><div><div class="nm">' + esc(r.__line || '') + ' · ' + money(num(r.amount)) + '</div>' +
+      return '<div class="row"><div><div class="nm">' + esc(r.__line || '') + ' · ' + money(rowAmount(r)) + '</div>' +
         '<div class="sub">' + esc(dateAr(r.date || S.date)) + (r.wallet ? ' · ' + esc(wLabel(r.wallet)) : '') +
         (r.__sub ? ' · ' + esc(r.__sub) : '') + '</div></div>' +
         '<div class="chips"><button class="editbtn" data-cartx="' + esc(key + '|' + i) + '">شيل</button></div></div>';
@@ -4833,6 +4846,21 @@ function bindExtra() {
       toast('مش اتحذفت. جرب تاني');
     });
   };
+  var muadd = document.getElementById('mu_add');
+  if (muadd) muadd.onclick = function () {
+    var gu = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var f2 = S.mustForm || {};
+    var q = { item: gu('mu_item'), amount: gu('mu_amount'), date: gu('mu_date'),
+              branch: S.branch, note: gu('mu_note'), wallet: f2.wallet || '', pre: !!f2.pre };
+    if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    if (!q.wallet) { toast('اختار المحفظة'); return; }
+    q.__line = q.item || 'تسوية';
+    q.__sub = q.note || '';
+    cartRows('mustCart').push(q);
+    S.mustForm = { date: q.date, wallet: q.wallet };
+    toast('اتضاف للسلة (' + cartCount('mustCart') + ')');
+    render();
+  };
   var mus = document.getElementById('mu_save');
   if (mus) mus.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -5019,6 +5047,22 @@ function bindExtra() {
       toast('مش اتحذفت. جرب تاني');
     });
   };
+  var vradd = document.getElementById('vr_add');
+  if (vradd) vradd.onclick = function () {
+    var gv = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var f3 = S.vendorRow || {};
+    var q = { supplier: gv('vr_sup'), item: gv('vr_item'), qty: gv('vr_qty'), total: gv('vr_total'),
+              paid: gv('vr_paid'), date: gv('vr_date'), branch: S.branch, note: gv('vr_note'),
+              wallet: f3.wallet || '' };
+    if (!(Number(q.total) > 0)) { toast('اكتب السعر الإجمالي'); return; }
+    if (Number(q.paid) > 0 && !q.wallet) { toast('اختار المحفظة'); return; }
+    q.__line = (q.supplier || '') + (q.item ? ' · ' + q.item : '');
+    q.__sub = (Number(q.paid) > 0 ? 'مدفوع ' + q.paid : 'آجل') + (q.note ? ' · ' + q.note : '');
+    cartRows('vrowCart').push(q);
+    S.vendorRow = { date: q.date, wallet: q.wallet, supplier: q.supplier };
+    toast('اتضاف للسلة (' + cartCount('vrowCart') + ')');
+    render();
+  };
   var vrs = document.getElementById('vr_save');
   if (vrs) vrs.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -5150,6 +5194,22 @@ function bindExtra() {
       toast('مش اتحذفت. جرب تاني');
     });
   };
+  var cadd = document.getElementById('c_add');
+  if (cadd) cadd.onclick = function () {
+    var gc = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var kind = (S.custForm && S.custForm.kind) || 'hand';
+    var q = { holder: gc('c_holder'), kind: kind, amount: gc('c_amount'), date: gc('c_date'),
+              branch: S.branch, note: gc('c_note'), wallet: (S.custForm && S.custForm.wallet) || '' };
+    if (!q.holder || q.holder.trim().length < 2) { toast('اكتب اسم الشخص'); return; }
+    if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    if (kind !== 'settle' && !q.wallet) { toast('اختار المحفظة'); return; }
+    q.__line = q.holder + ' · ' + (kind === 'settle' ? 'تسوية' : 'عهدة');
+    q.__sub = q.note || '';
+    cartRows('custCart').push(q);
+    S.custForm = { date: q.date, wallet: q.wallet, kind: kind };
+    toast('اتضاف للسلة (' + cartCount('custCart') + ')');
+    render();
+  };
   var cs2 = document.getElementById('c_save');
   if (cs2) cs2.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -5208,6 +5268,21 @@ function bindExtra() {
       if (r && r.ok) { S.rentForm = null; toast('اتحذف ✓ والحركة اتلغت من دفتر المحفظة'); loadRent(); return; }
       toast('مش اتحذف. جرب تاني');
     });
+  };
+  var radd = document.getElementById('r_add');
+  if (radd) radd.onclick = function () {
+    var gr = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var q = { item: gr('r_item'), amount: gr('r_amount'), date: gr('r_date'), branch: S.branch,
+              note: gr('r_note'), wallet: (S.rentForm && S.rentForm.wallet) || '',
+              pre: !!(S.rentForm && S.rentForm.pre) };
+    if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    if (!q.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
+    q.__line = q.item || 'إيجار';
+    q.__sub = q.note || '';
+    cartRows('rentCart').push(q);
+    S.rentForm = { date: q.date, wallet: q.wallet };
+    toast('اتضاف للسلة (' + cartCount('rentCart') + ')');
+    render();
   };
   var rs = document.getElementById('r_save');
   if (rs) rs.onclick = function () {
@@ -5273,6 +5348,22 @@ function bindExtra() {
   };
   var mc = document.getElementById('m_cancel');
   if (mc) mc.onclick = function () { S.matForm = null; render(); };
+  var madd = document.getElementById('m_add');
+  if (madd) madd.onclick = function () {
+    var gm = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var q = { item: gm('m_item'), qty: gm('m_qty'), price: gm('m_price'), total: gm('m_total'),
+              date: gm('m_date'), branch: S.branch, note: gm('m_note'),
+              wallet: (S.matForm && S.matForm.wallet) || '' };
+    if (!q.item || q.item.trim().length < 2) { toast('اكتب البيان'); return; }
+    if (!(Number(q.price) > 0) && !(Number(q.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
+    if (!q.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
+    q.__line = q.item;
+    q.__sub = (q.note ? q.note : '') + (Number(q.qty) ? ' · ' + q.qty + ' وحدة' : '');
+    cartRows('matCart').push(q);
+    S.matForm = { date: q.date, wallet: q.wallet };
+    toast('اتضاف للسلة (' + cartCount('matCart') + ')');
+    render();
+  };
   var ms = document.getElementById('m_save');
   if (ms) ms.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
