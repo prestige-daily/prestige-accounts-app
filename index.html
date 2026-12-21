@@ -422,7 +422,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 48;
+var APP_VER = 49;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -1015,31 +1015,38 @@ function timeHM(iso) {
 
 
 /* الفرق في يوم: إجمالي الإيراد − اللي نزل محافظ فعلاً. صفر = متوازن. */
+/* فرق اليوم = إجمالي اليوم − اللي نزل محافظ − اللي اتصرف من إيراد اليوم نفسه.
+   مصروف «من إيراد اليوم» عمره ما دخل محفظة، فمش صح يتحسب ناقص توزيع.
+   نفس أساس ميزان الفرع بالظبط، فالرقمين عمرهم ما يتناقضوا. */
 function dayGap(x) {
   if (!x) return 0;
   var w = num(x.netCash) + num(x.fawry) + num(x.valu) + num(x.credit) + num(x.amaan);
-  var g = Math.round((num(x.total) - w) * 100) / 100;
-  return g > 0.009 ? g : 0;
+  var g = Math.round((num(x.total) - w - num(x.revExp)) * 100) / 100;
+  return Math.abs(g) > 0.009 ? g : 0;
 }
 function mdEditSplit(date) {
   mdEdit(date);
   if (S.mdForm) { S.mdForm.split = true; render(); }
 }
 function revGapStrip(rows) {
-  var bad = (rows || []).filter(function (x) { return dayGap(x) > 0; });
+  var bad = (rows || []).filter(function (x) { return dayGap(x) !== 0; });
   if (!bad.length) return '';
   var tot = 0;
   bad.forEach(function (x) { tot += dayGap(x); });
+  var up = Math.round(tot * 100) / 100;
   return '<div class="sec"><div class="card" style="border-color:#b4552d">' +
     '<div class="nm" style="color:#e08a5f">ميزان الشهر مش متوازن</div>' +
     '<div class="sub">' + fmt(bad.length) + ' يوم فيهم مبلغ لسه ما نزلش محافظ — إجمالي الفرق ' +
-      money(tot) + ' ج.م. الأيام محفوظة زي ما هي؛ اللي فاضل إن التوزيع يتكمّل عشان الميزان يتوازن.</div>' +
+      money(up) + ' ج.م. الأيام محفوظة زي ما هي؛ اللي فاضل إن التوزيع يتكمّل عشان الميزان يتوازن.</div>' +
     bad.slice(0, 12).map(function (x) {
+      var g = dayGap(x);
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) + '</div>' +
-        '<div class="sub">ناقص توزيع ' + money(dayGap(x)) + ' من إجمالي ' + money(x.total) + '</div></div>' +
+        '<div class="sub">' + (g > 0 ? 'ناقص توزيع ' : 'زيادة توزيع ') + money(Math.abs(g)) +
+          ' من إجمالي ' + money(x.total) +
+          (num(x.revExp) ? ' بعد خصم ' + money(x.revExp) + ' اتصرفوا من إيراد اليوم' : '') + '</div></div>' +
         '<button class="ghost" onclick="mdEditSplit(\'' + esc(x.date) + '\')" style="padding:5px 12px;border-radius:999px;border-color:#d4af37;color:#d4af37">كمّل التوزيع</button></div>';
     }).join('') +
-    '<p class="tiny">لو اليوم جاي من إقفال التشغيل، التوزيع بيتكمّل من «تعديل» على اليوم — والباقي يفضل من غير محفظة لحد ما تحدده.</p>' +
+    '<p class="tiny">الفرق هنا = إجمالي اليوم − اللي نزل محافظ − مصروفات اتصرقت من إيراد اليوم. نفس رقم ميزان الفرع فوق.</p>' +
   '</div></div>';
 }
 
@@ -1080,7 +1087,8 @@ function viewRev() {
       var gap = dayGap(x);
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) +
         ' <span class="pill">إيد</span>' +
-        (gap > 0 ? ' <span class="pill" style="border-color:#b4552d;color:#e08a5f">ناقص توزيع ' + money(gap) + '</span>' : '') +
+        (gap !== 0 ? ' <span class="pill" style="border-color:#b4552d;color:#e08a5f">' +
+          (gap > 0 ? 'ناقص توزيع ' : 'زيادة توزيع ') + money(Math.abs(gap)) + '</span>' : '') +
         '</div>' +
         '<div class="sub">عمليات <span dir="ltr">' + fmt(x.opsNet) + '</span> · اكسسوارات <span dir="ltr">' + fmt(x.acc) +
         '</span> · أخرى <span dir="ltr">' + fmt(x.other) +
