@@ -1296,6 +1296,7 @@ function viewAdvances() {
     }).join('') : '<div class="empty">لسه مفيش سلف الشهر ده</div>') + '</div></div>';
 
   if (S.editForm && S.editForm.tab === 'adv') h += viewEditCard();
+  if (cartCount('advCart')) h = topInsert(h, cartBoxHtml('advCart', 'acctAdvanceAdd'));
   if (S.advForm) h = topInsert(h, viewAdvForm());
   return shell(h);
 }
@@ -1322,6 +1323,7 @@ function viewAdvForm() {
     '<div class="field"><label>ملاحظة</label><input class="inp" id="av_note" value="' + esc(f.note || '') + '" placeholder="سبب السلفة"></div>' +
     (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + f.err + '</div>' : '') +
     '<button class="primary" id="av_save">حفظ السلفة</button>' +
+    '<button class="ghost" id="av_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     '<button class="ghost" id="av_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
 }
@@ -1405,6 +1407,7 @@ function viewDeductions() {
     }).join('') : '<div class="empty">لسه مفيش جزاءات الشهر ده</div>') + '</div></div>';
 
   if (S.editForm && S.editForm.tab === 'ded') h += viewEditCard();
+  if (cartCount('dedCart')) h = topInsert(h, cartBoxHtml('dedCart', 'acctDeductionAdd'));
   if (S.dedForm) h = topInsert(h, viewDedForm());
   return shell(h);
 }
@@ -1423,6 +1426,7 @@ function viewDedForm() {
     '<div class="field"><label>التاريخ</label><input class="inp" id="d_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label>السبب</label><input class="inp" id="d_reason" value="' + esc(f.reason || '') + '" placeholder="مثال: تأخير / غياب"></div>' +
     '<button class="primary" id="d_save">حفظ الجزاء</button>' +
+    '<button class="ghost" id="d_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     '<button class="ghost" id="d_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
     '<p class="tiny">الجزاء بيتكتب في تاب «الجزاءات» هنا بنفس اللحظة، وبيتحسب في مستحق الموظف مرة واحدة — من غير خصم مرتين.</p>' +
   '</div></div>';
@@ -3244,6 +3248,7 @@ function viewPurchases() {
         (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش حركات</div>') + '</div></div>';
+  if (cartCount('purCart')) h = topInsert(h, cartBoxHtml('purCart', 'acctPurchaseSave'));
   if (S.purForm) h = topInsert(h, viewPurForm());
   return shell(h);
 }
@@ -3267,6 +3272,7 @@ function viewPurForm() {
     preBox(f, 'purForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="p_note" value="' + esc(f.note || '') + '"></div>' +
     '<button class="primary" id="p_save">حفظ</button>' +
+    '<button class="ghost" id="p_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     '<button class="ghost" id="p_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
 }
@@ -3625,7 +3631,7 @@ function clearBranchData() {
   S.accbuy = null; S.accbuyForm = null;
   S.must = null; S.mustForm = null;
   S.vendors = null; S.vendorForm = null; S.vendorRow = null; S.vendorPick = '';
-  S.chanLed = null; S.expCart = [];
+  S.chanLed = null; S.expCart = []; S.advCart = []; S.dedCart = []; S.purCart = [];
   S.log = null; S.logSrc = ''; S.logRecent = null;
   S.editForm = null;
   S.chanForm = null; S.accForm = null;
@@ -4130,6 +4136,20 @@ function bind() {
   };
   var dc = document.getElementById('d_cancel');
   if (dc) dc.onclick = function () { S.dedForm = null; render(); };
+  var dda = document.getElementById('d_add');
+  if (dda) dda.onclick = function () {
+    var g3 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var q = { worker: g3('d_worker'), days: g3('d_days'), date: g3('d_date'), branch: S.branch, reason: g3('d_reason') };
+    if (!q.worker) { toast('اختار الموظف'); return; }
+    if (!(Number(q.days) > 0)) { toast('اكتب عدد الأيام'); return; }
+    if (String(q.reason).trim().length < 2) { toast('اكتب السبب'); return; }
+    q.__line = q.worker + ' · ' + q.days + ' يوم';
+    q.__sub = String(q.reason).trim();
+    cartRows('dedCart').push(q);
+    S.dedForm = { worker: q.worker, date: q.date, days: '1' };
+    toast('اتضاف للسلة (' + cartCount('dedCart') + ')');
+    render();
+  };
   var dsv = document.getElementById('d_save');
   if (dsv) dsv.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -4385,6 +4405,21 @@ function bind() {
   };
   var ac = document.getElementById('av_cancel');
   if (ac) ac.onclick = function () { S.advForm = null; render(); };
+  var ava = document.getElementById('av_add');
+  if (ava) ava.onclick = function () {
+    var g4 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var q = { worker: g4('av_worker'), amount: g4('av_amount'), date: g4('av_date'), branch: S.branch,
+              note: g4('av_note'), wallet: (S.advForm && S.advForm.wallet) || '', pre: !!(S.advForm && S.advForm.pre) };
+    if (!q.wallet) { toast('اختار المحفظة الأول'); return; }
+    if (!q.worker) { toast('اختار الموظف'); return; }
+    if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    q.__line = q.worker;
+    q.__sub = (q.note ? q.note : '') + (q.pre ? ' · مسجّل قبل كده' : '');
+    cartRows('advCart').push(q);
+    S.advForm = { worker: q.worker, date: q.date, wallet: q.wallet };
+    toast('اتضاف للسلة (' + cartCount('advCart') + ')');
+    render();
+  };
   var asv = document.getElementById('av_save');
   if (asv) asv.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
@@ -5269,6 +5304,21 @@ function bindExtra() {
   });
   var pc = document.getElementById('p_cancel');
   if (pc) pc.onclick = function () { S.purForm = null; render(); };
+  var ppa = document.getElementById('p_add');
+  if (ppa) ppa.onclick = function () {
+    var g5 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var q = { item: g5('p_item'), amount: g5('p_amount'), qty: g5('p_qty'), date: g5('p_date'),
+              branch: S.branch, supplier: g5('p_supplier'), note: g5('p_note'),
+              wallet: (S.purForm && S.purForm.wallet) || '', pre: !!(S.purForm && S.purForm.pre) };
+    if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    if (!q.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
+    q.__line = (q.item ? q.item : 'مشتريات') + (q.supplier ? ' · ' + q.supplier : '');
+    q.__sub = q.note || '';
+    cartRows('purCart').push(q);
+    S.purForm = { date: q.date, branch: S.branch, wallet: q.wallet };
+    toast('اتضاف للسلة (' + cartCount('purCart') + ')');
+    render();
+  };
   var ps = document.getElementById('p_save');
   if (ps) ps.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
