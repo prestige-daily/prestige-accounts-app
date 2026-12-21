@@ -255,6 +255,9 @@ button{font-family:inherit}
   .tbl th{font-size:13px}
 }
 
+#updbar{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:10px 14px;background:#141310;border-top:1px solid #d4af37;color:#f0e6c8;font-size:13px;box-shadow:0 -6px 18px rgba(0,0,0,.5)}
+#updbar button{background:#d4af37;color:#12110d;border:0;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -417,6 +420,32 @@ function balAfter(m, r) {
    كل تاب بيرسم فورًا من آخر نتيجة محفوظة (localStorage) وبعدين يتحدّث في الخلفية،
    ولو الأرقام اتغيّرت بيتغيّر على الشاشة من غير ما يوقف قدام سبينر.
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
+/* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
+   شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
+var APP_VER = 40;
+var VERCHK_KEY = 'acc_verchk';
+function showUpdateBar(v) {
+  if (document.getElementById('updbar')) return;
+  var d = document.createElement('div');
+  d.id = 'updbar';
+  d.innerHTML = '<span>فيه تحديث جديد للبرنامج' + (v ? ' (نسخة ' + v + ')' : '') + '</span>' +
+                '<button id="updnow">تحديث دلوقتي</button>';
+  document.body.appendChild(d);
+  var b = document.getElementById('updnow');
+  if (b) b.onclick = function () { b.disabled = true; location.reload(); };
+}
+function checkUpdate(force) {
+  if (!S.adm) return;
+  try {
+    var last = Number(localStorage.getItem(VERCHK_KEY) || 0);
+    if (!force && (Date.now() - last) < 10 * 60 * 1000) return;
+    localStorage.setItem(VERCHK_KEY, String(Date.now()));
+  } catch (e) {}
+  call('acctVersion', {}, function (r) {
+    if (r && r.ok && Number(r.v) > APP_VER) showUpdateBar(Number(r.v));
+  });
+}
+
 var CACHE_PREFIX = 'acc_c1|';
 var CACHE_MAX_CHARS = 400000;
 var CACHE_MAX_KEYS = 60;
@@ -3859,6 +3888,7 @@ function render() {
   if (!S.branch) { el.innerHTML = viewBranch(); bind(); return; }
   if (S.usr && !canTab(S.screen)) S.screen = homeTab() || 'nohome';
   if (S.bal === undefined && S.adm) setTimeout(function () { loadBal(S.branch); }, 0);
+  if (S.adm) setTimeout(function () { checkUpdate(false); }, 1500);
   var v = S.screen === 'nohome' ? viewNoHome()
     : S.screen === 'expenses' ? viewExpenses()
     : S.screen === 'advances' ? viewAdvances()
