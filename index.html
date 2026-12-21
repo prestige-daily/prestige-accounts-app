@@ -1183,6 +1183,7 @@ function viewExpenses() {
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.amount != null ? ' · الأصل ' + money(x.orig.amount) : '') : '') +
         (x.id ? ' <button class="editbtn" data-ed="exp|' + esc(x.id) + '" style="color:#d4af37">تعديل</button>' : '') +
+        (x.id && x.src === 'acct' ? ' <button class="del" data-rowdel="acctExpenseDel|' + esc(x.id) + '">×</button>' : '') +
         '</div></div>' +
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش حركات</div>') + '</div></div>';
@@ -1291,6 +1292,7 @@ function viewAdvances() {
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.amount != null ? ' · الأصل ' + money(x.orig.amount) : '') : '') +
         (x.id ? ' <button class="editbtn" data-ed="adv|' + esc(x.id) + '" style="color:#d4af37">تعديل</button>' : '') +
+        (x.id && x.src === 'acct' ? ' <button class="del" data-rowdel="acctAdvanceDel|' + esc(x.id) + '">×</button>' : '') +
         '</div></div>' +
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش سلف الشهر ده</div>') + '</div></div>';
@@ -1402,6 +1404,7 @@ function viewDeductions() {
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.days != null ? ' · الأصل ' + fmt(x.orig.days) + ' يوم' : '') : '') +
         (x.id ? ' <button class="editbtn" data-ed="ded|' + esc(x.id) + '" style="color:#d4af37">تعديل</button>' : '') +
+        (x.id && x.src === 'acct' ? ' <button class="del" data-rowdel="acctDeductionDel|' + esc(x.id) + '">×</button>' : '') +
         '</div></div>' +
         '<div class="amt red">' + (x.money == null ? '—' : money(x.money)) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش جزاءات الشهر ده</div>') + '</div></div>';
@@ -1718,7 +1721,8 @@ function viewMust() {
         '<div class="sub">' + esc(ds(x.date)) + ' · <b>' + esc(x.walletLabel || '—') + '</b>' +
         (x.by ? ' · ' + esc(x.by) : '') + '</div>' +
         (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') +
-        '<div class="sub"><button class="editbtn" data-muedit="' + esc(x.id) + '">تعديل</button></div></div>' +
+        '<div class="sub"><button class="editbtn" data-muedit="' + esc(x.id) + '">تعديل</button>' +
+        (x.src === 'acct' || x.source === 'acct' ? ' <button class="del" data-rowdel="acctMustDel|' + esc(x.id) + '">×</button>' : '') + '</div></div>' +
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش صرف الشهر ده</div>') +
     '<p class="tiny">صرف بس — مفيش حساب له/عليه ولا رصيد. كل سطر بينزل منصرف واحد في دفتر المحفظة اللي تختارها في نفس تاريخه، وبيدخل في بند «مصطفى اكسسوارات» في قائمة الدخل.</p>' +
@@ -2142,7 +2146,8 @@ function viewCust() {
         '<div class="sub">' + esc(ds(x.date)) + (x.walletLabel ? ' · <b>' + esc(x.walletLabel) + '</b>' : '') +
         (x.by ? ' · ' + esc(x.by) : '') + '</div>' +
         (x.note ? '<div class="sub">' + esc(x.note) + '</div>' : '') +
-        '<div class="sub"><button class="editbtn" data-custedit="' + esc(x.id) + '">تعديل</button></div></div>' +
+        '<div class="sub"><button class="editbtn" data-custedit="' + esc(x.id) + '">تعديل</button>' +
+        ' <button class="del" data-rowdel="acctCustDel|' + esc(x.id) + '">×</button></div></div>' +
         '<div class="amt ' + col + '">' + sgn(x.kind === 'back' ? num(x.amount) : -num(x.amount)) + '</div></div>';
     }).join('') : '<div class="empty">مفيش حركات عهدة الشهر ده</div>') +
     '<p class="tiny">التسليم بينزل منصرف من المحفظة، والرد بينزل وارد فيها، والتسوية بتقلل الرصيد بس (فلوس اتصرفت بفواتير ومش راجعة للمحفظة).</p>' +
@@ -3345,6 +3350,15 @@ function viewChannels() {
         '<td>' + fmt(c.sales) + '</td><td>' + sgn(moves) + '</td><td>' + (num(c.commission) ? fmt(c.commission) : '—') + '</td>' +
         '<td class="n ' + (num(c.net) < 0 ? 'amt red' : '') + '">' + sgn(c.net) + '</td></tr>';
     }).join('') + '</table></div></div></div>';
+  var cm = S.chan.moves || [];
+  h += '<div class="sec"><h2>حركات طرق الدفع <span class="more">' + cm.length + '</span></h2><div class="card">' +
+    (cm.length ? cm.slice(0, 60).map(function (m) {
+      var isIn = m.dir === 'in';
+      return '<div class="row"><div><div class="nm">' + esc(m.channel) + '</div>' +
+        '<div class="sub">' + esc(dateAr(m.date)) + (m.note ? ' · ' + esc(m.note) : '') + '</div>' +
+        '<div class="sub"><button class="del" data-rowdel="acctChannelMoveDel|' + esc(m.id) + '">×</button></div></div>' +
+        '<div class="amt ' + (isIn ? 'green' : 'red') + '">' + sgn(isIn ? m.amount : -m.amount) + '</div></div>';
+    }).join('') : '<div class="empty">مفيش حركات الشهر ده</div>') + '</div></div>';
   h += (S.chanLed ? ledgerTable(L, wk, 'chanMoves')
     : '<div class="sec"><h2>حركة ' + esc(wLabel(wk)) + '</h2><div class="card"><div class="spin"></div></div></div>');
   if (S.chanForm) h = topInsert(h, viewChanForm());
@@ -4057,6 +4071,17 @@ function bind() {
       if (nw === S.wallet) return;
       S.wallet = nw; S.cash = null; S.cashForm = null; render();
       if (S.screen === 'cash') loadCash();
+    };
+  });
+  document.querySelectorAll('[data-rowdel]').forEach(function (b) {
+    b.onclick = function () {
+      var v = String(this.getAttribute('data-rowdel')).split('|');
+      var route = v[0], id = v[1];
+      if (!confirm('متأكد إنك عايز تحذف الحركة دي؟ الحذف نهائي.')) return;
+      call(route, { id: id }, function (r) {
+        if (r && r.ok) { toast('اتحذفت ✓'); cacheClear(); loadForScreen(); return; }
+        toast(r && r.error === 'closed' ? 'الشهر ده مقفول' : ('مش اتحذفت — ' + errTxt(r)));
+      });
     };
   });
   document.querySelectorAll('[data-cartx]').forEach(function (b) {
