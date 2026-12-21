@@ -422,7 +422,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 40;
+var APP_VER = 43;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -981,7 +981,11 @@ function mdSave() {
     }
     var e = (r && r.error) || '';
     if (e === 'pulled') toast('اليوم ده متسجل بالإيد — الغيه الأول');
-    else if (e === 'wallet_sum') toast('توزيع المحافظ مش مساوي الإجمالي');
+    else if (e === 'wallet_sum') {
+      var tt = num(r && r.total), ss = num(r && r.sum), dd = num(r && r.diff);
+      toast('التوزيع مش مطابق للإجمالي: الإجمالي ' + moneyTxt(tt) + ' والتوزيع ' + moneyTxt(ss) + ' — ' +
+            (dd > 0 ? ('فاضل توزّع ' + moneyTxt(dd)) : ('التوزيع زيادة ' + moneyTxt(-dd))));
+    }
     else if (e === 'empty') toast('اكتب مبالغ اليوم');
     else toast('مش اتحفظ. جرب تاني');
   });
