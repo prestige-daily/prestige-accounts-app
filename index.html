@@ -291,7 +291,7 @@ var LASTB = 'prestige_acct_lb';
 function saveLastBranch(b) { try { if (b) localStorage.setItem(LASTB, b); } catch (e) {} }
 function lastBranch() { try { return localStorage.getItem(LASTB) || ''; } catch (e) { return ''; } }
 var BRANCHES = ['رشدي', 'الشاطبي', 'مصر الجديدة'];
-/* المحافظ: كل واحدة دفتر زي الخزينة بالظبط. on:false = مسجلة ومقفولة.
+/* المحافظ: كل واحدة دفتر زي الخزينة بالظبط. on:false = مسجلة ومتوقفة.
    فتح فاليو أو كريدت = on:true وبس. */
 var WALLETS = [
   { k: 'cash', t: 'الخزينة', o: 'خزينة فرع', on: true },
@@ -393,7 +393,6 @@ var ERRTXT = {
   branch: 'اختار الفرع الأول',
   channel: 'اختار طريقة الدفع',
   wallet: 'اختار مصدر الدفع',
-  closed: 'الشهر مقفول — افتحه الأول',
   notfound: 'الحركة مش موجودة',
   timeout: 'الاتصال اتأخر — راجع الحركة قبل ما تعيدها',
   net: 'مفيش اتصال بالسيرفر',
@@ -422,7 +421,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 50;
+var APP_VER = 52;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -594,7 +593,7 @@ var TABS = [
 ];
 
 /* القايمة الجانبية: كل التابات في درج، مجموعات مفهومة، والتاب الحالي متحدد.
-   لما تكون مقفولة مفيش أي حاجة فوق الشاشة، فشريط الميزان بيفضل ظاهر. */
+   لما تكون متوقفة مفيش أي حاجة فوق الشاشة، فشريط الميزان بيفضل ظاهر. */
 var NAV_GROUPS = [
   { t: 'الإيراد والتحصيل', items: ['rev', 'cash', 'channels', 'protfilms'] },
   { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
@@ -850,9 +849,9 @@ function kpi(k, v, note) {
 function manPill() { return ' <span class="pill">معدّل مانيوال</span>'; }
 
 /* ===== إدخال يدوي لأرقام اليوم =====
-   نفس الأرقام الأربعة اللي إقفال اليوم في التشغيل بينزّلها: عدد السيارات،
+   نفس الأرقام الأربعة اللي يوم مسجل بينزّلها: عدد السيارات،
    إجمالي إيراد العمليات، إجمالي الاكسسوارات، إجمالي الإيرادات الأخرى.
-   بتتحفظ في نفس صف إقفال اليوم بنفس المفتاح (التاريخ + الفرع)،
+   بتتحفظ في نفس صف اليوم المسجل بنفس المفتاح (التاريخ + الفرع)،
    فشاشة اليوم ودفاتر المحافظ وقائمة الدخل بتقراها زي ما هي — من غير أي فرق. */
 function wFieldOf(k) { return k === 'cash' ? 'netCash' : k; }
 function mdVal(id) { var e = document.getElementById(id); return e ? e.value : ''; }
@@ -1026,7 +1025,7 @@ function daysInMonth(m) {
   if (p.length < 2) return 0;
   return new Date(Number(p[0]), Number(p[1]), 0).getDate();
 }
-/* ساعة الإقفال بصيغة ٢:٣٠ م */
+/* ساعة تسجيل اليوم بصيغة ٢:٣٠ م */
 function timeHM(iso) {
   if (!iso) return '';
   var d = new Date(iso);
@@ -1084,7 +1083,7 @@ function viewRev() {
     var msg = d.error === 'slow' ? 'النداء اتأخر أو الشبكة قطعت.' :
               d.error === 'timeout' ? 'النداء خد وقت أطول من المسموح.' :
               d.error === 'net' ? 'مفيش اتصال بالسيرفر.' :
-              d.error === 'auth' ? 'الجلسة انتهت — اقفل وافتح البرنامج.' :
+              d.error === 'auth' ? 'الجلسة انتهت — افتح البرنامج من جديد.' :
               ('مش قادر أجيب الإيرادات (' + String(d.error || '') + ').');
     return shell(body + '<div class="sec"><div class="card" style="border-color:#b4552d">' +
       '<div class="nm">أرقام الشهر ما وصلتش</div>' +
@@ -1181,7 +1180,7 @@ function mdEdit(date) {
   f.split = WALLETS.some(function (w) { var v = one[wFieldOf(w.k)]; return v != null && v !== ''; });
   S.mdForm = f; render();
 }
-/* تعديل أرقام يوم مقفول: كل رقم بيتعدّل لوحده (acctDayRevEdit) وحركة محفظته بتتزامن معاه */
+/* تعديل أرقام يوم مسجل: كل رقم بيتعدّل لوحده (acctDayRevEdit) وحركة محفظته بتتزامن معاه */
 function revEditOpen(date) {
   var rows = (S.rev && S.rev.rows) || [], one = null;
   rows.forEach(function (x) { if (x.date === date) one = x; });
@@ -1210,7 +1209,7 @@ function revEditSave() {
       if (!r || !r.ok) bad = (r && r.error) || 'net';
       if (--left === 0) {
         if (bad) {
-          toast(bad === 'not_closed' ? 'اليوم ده مش مقفول — عدّله من أرقام اليوم'
+          toast(bad === 'not_rec' ? 'اليوم ده مش مسجل — سجّله من أرقام اليوم'
             : bad === 'films_gt_ops' ? 'الأفلام أكبر من العمليات'
             : bad === 'ops_lt_films' ? 'العمليات أقل من الأفلام'
             : 'مش قادر أحفظ التعديل');
@@ -1394,7 +1393,6 @@ function viewAdvances() {
         '<div class="sub">' + esc(dateAr(x.date)) + ' · ' + esc(x.branch || '') +
         ' · <b>' + 'يدوي' + '</b>' + (x.by ? ' · ' + esc(x.by) : '') +
         ' · دفعها: ' + esc(x.walletLabel || 'الخزينة') + (x.inCash ? ' (جوّه صافي الكاش)' : '') +
-        (x.locked ? ' · الشهر مقفول' : '') +
         (x.note ? ' · ' + esc(x.note) : '') +
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.amount != null ? ' · الأصل ' + money(x.orig.amount) : '') : '') +
@@ -2246,7 +2244,7 @@ function viewCust() {
     else mSettle += num(x.amount);
   });
   var h = body +
-    '<div class="hero"><div class="lbl">عهدة مفتوحة · ' + esc(S.branch) + '</div>' +
+    '<div class="hero"><div class="lbl">عهدة غير مسددة · ' + esc(S.branch) + '</div>' +
       '<div class="big">' + money(d.remaining) + '<span>ج.م</span></div>' +
       '<div class="sub">' + fmt(holders.length) + ' شخص · الشهر ده: تسليم ' + fmt(mHand) +
       ' · رد ' + fmt(mBack) + ' · تسوية ' + fmt(mSettle) + '</div></div>';
@@ -2425,7 +2423,7 @@ function viewLog() {
   var h = body +
     '<div class="hero"><div class="lbl">سجل الحركات · ' + esc(S.branch) + ' · ' + esc(monthAr(S.month)) + '</div>' +
       '<div class="big">' + fmt(d.total) + '<span>حركة</span></div>' +
-      '<div class="sub">كل اللي اتعمل في الشهر — إقفال · مصروف · سلفة · جزاء · نسب · بونص · خامات · مشتريات · حسابات · توزيعات</div></div>' +
+      '<div class="sub">كل اللي اتعمل في الشهر — يوم مسجل · مصروف · سلفة · جزاء · نسب · بونص · خامات · مشتريات · حسابات · توزيعات</div></div>' +
     '<div class="sec"><h2>الحركات <span class="more">' + rows.length + '</span></h2><div class="card">' + chips +
       logTable(rows) +
       '<p class="tiny">ده سجل بكل اللي اتعمل — مش جمع. كل سطر بسنه وتاريخه ومحفظته ومين دخّله.</p>' +
@@ -2721,10 +2719,10 @@ function ledgerTable(L, walletKey, secId) {
           : x.source === 'adv' ? (x.note || 'سلفة')
           : x.source === 'sup' ? (x.note || 'نسبة مشرفين')
           : (x.source === 'pur' || x.source === 'pmove' || x.source === 'dist') ? (x.note || 'منصرف')
-          : (auto ? (rtLabel(x.rtype) || 'إقفال اليوم') : (x.note || 'حركة يدوية'));
+          : (auto ? (rtLabel(x.rtype) || 'يوم مسجل') : (x.note || 'حركة يدوية'));
         var stags = { exp: 'مصروف', adv: 'سلفة', sup: 'نسبة/بونص مشرفين', pur: 'مشتريات', pmove: 'حساب شخص', dist: 'توزيع/سحب' };
         var tags = (stags[x.source] || (auto ? 'تلقائي' : 'يدوي')) + (x.by ? ' · ' + esc(x.by) : '') +
-                   (x.source === 'day' ? ' · مصدر: إقفال يوم ' + esc(dShort(x.ref)) + ' · ' + esc(x.branch || S.branch) : '') +
+                   (x.source === 'day' ? ' · مصدر: يوم مسجل ' + esc(dShort(x.ref)) + ' · ' + esc(x.branch || S.branch) : '') +
                    (x.source === 'exp' ? ' · من المصروفات · ' + esc(x.branch || S.branch) : '') +
                    (x.source === 'adv' ? ' · من السلف · ' + esc(x.branch || S.branch) : '') +
                    (x.edited ? ' · <b>معدّل مانيوال</b>' : '');
@@ -2748,7 +2746,7 @@ function ledgerTable(L, walletKey, secId) {
         '<td class="cn">' + fmt(totIn) + '</td><td class="cn">' + fmt(totOut) + '</td>' +
         '<td class="cn">' + fmt(L.closing) + '</td></tr>' +
     '</tbody></table></div>' +
-    '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتقفل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزينة وفوري.</p>' +
+    '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتسجل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزينة وفوري.</p>' +
   '</div></div>';
 }
 
@@ -2757,7 +2755,7 @@ function viewCash() {
       '<button class="ghost" id="dateBtn" style="border-radius:999px;padding:9px 16px">' + esc(dateAr(S.date)) + '</button>' +
       '<button class="ghost" id="cashMonthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.date.slice(0, 7))) + '</button>' +
       '<button class="ghost" id="addCashMove" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">+ حركة يدوية</button>' +
-      (S.wallet === 'cash' ? '<button class="ghost" id="closeCash" style="border-radius:999px;padding:9px 16px">إقفال الخزينة</button>' : '') +
+      (S.wallet === 'cash' ? '<button class="ghost" id="closeCash" style="border-radius:999px;padding:9px 16px">جرد الخزينة</button>' : '') +
     '</div>' +
     '<input type="date" id="dateIn" class="inp" style="display:none" value="' + esc(S.date) + '">' +
     '<input type="month" id="cashMonthIn" class="inp" style="display:none" value="' + esc(S.date.slice(0, 7)) + '">' +
@@ -2772,7 +2770,7 @@ function viewCash() {
         (L.mode === 'trial' ? ' · <span class="pill">رصيد افتتاحي تجريبي</span>' : '') + '</div>' +
       '<div class="kpis k4">' +
         kpi('رصيد افتتاحي', money(L.opening)) +
-        kpi('وارد من إقفال الأيام', money(L.dayIn)) +
+        kpi('وارد من الأيام المسجلة', money(L.dayIn)) +
         kpi('يدوي وارد', money(L.manualIn)) +
         kpi('يدوي منصرف', money(L.manualOut)) +
       '</div></div>';
@@ -2788,7 +2786,7 @@ function viewCash() {
       '<div class="field"><label class="lb">نسبة العمولة ٪</label>' +
         '<input class="inp" id="fee_rate" inputmode="decimal" value="' + esc(String(c.fee)) + '"></div>' +
       '<button class="primary" id="fee_save">حفظ النسبة</button>' +
-      '<p class="tiny">النسبة بتتطبق على الأيام اللي بتتقفل بعد كده. الأيام اللي اتقفلت قبل كده فاضلة بنسبتها وأرقامها — النسبة القديمة محفوظة على كل حركة' +
+      '<p class="tiny">النسبة بتتطبق على الأيام اللي بتتسجل بعد كده. الأيام اللي اتسجلت قبل كده فاضلة بنسبتها وأرقامها — النسبة القديمة محفوظة على كل حركة' +
         (num(L.staleDays) > 0 ? '، وفي <span dir="ltr">' + fmt(L.staleDays) + '</span> يوم في الشهر ده محسوب بنسبة قديمة' : '') +
         '. العمولة بتتخصم من رقم فوري، واللي بيدخل الدفتر هو الصافي.</p>' +
     '</div></div>';
@@ -2804,7 +2802,7 @@ function viewCash() {
           ' · <span dir="ltr">' + fmt(t.count) + '</span> يوم</div></div>' +
           '<div class="amt">' + money(t.net) + '</div></div>';
       }).join('') +
-      '<p class="tiny">كل نوع بيتجمّع من إقفالات الأيام. النوع بيتحدد وقت التسجيل، واللي بيدخل الدفتر هو الصافي بعد العمولة.</p>' +
+      '<p class="tiny">كل نوع بيتجمّع من الأيام المسجلة. النوع بيتحدد وقت التسجيل، واللي بيدخل الدفتر هو الصافي بعد العمولة.</p>' +
     '</div></div>';
   }
 
@@ -2823,7 +2821,7 @@ function viewCash() {
         : '<button class="primary" id="cm_save">حفظ الحركة</button>') +
       '<button class="ghost" id="cm_add" style="width:100%;margin-top:8px">+ ضيف للقائمة</button>' +
       '<button class="ghost" id="cm_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
-      '<p class="tiny">الحركة اليدوية بتتضاف جنب اللي بتتسجل لوحدها من إقفال الأيام — عمرها ما بتلمسها. الحركة دي بتتسجل في دفتر ' + esc(wLabel(S.wallet)) + ' بس. لو الشهر مقفول، الحركة بتترفض لحد ما يتفتح.</p>' +
+      '<p class="tiny">الحركة اليدوية بتتضاف جنب اللي بتتسجل لوحدها من الأيام المسجلة — عمرها ما بتلمسها. الحركة دي بتتسجل في دفتر ' + esc(wLabel(S.wallet)) + ' بس.</p>' +
     '</div></div>';
     var cart = S.cashCart || [];
     var cartHtml = '';
@@ -3003,21 +3001,20 @@ function viewReport() {
   var mr = S.monthRev;
   if (mr && mr.days) {
     var diff = Math.round((num(mr.totals.total) - num(p.revenueAll)) * 100) / 100;
-    h += '<div class="sec"><h2>إيرادات إقفال الأيام — ' + esc(S.branch) + '</h2><div class="card">' +
+    h += '<div class="sec"><h2>إيرادات الأيام المسجلة — ' + esc(S.branch) + '</h2><div class="card">' +
       '<div class="kpis k4">' +
-        kpi('أيام مقفولة', '<span dir="ltr">' + fmt(mr.days) + '</span>') +
+        kpi('أيام مسجلة', '<span dir="ltr">' + fmt(mr.days) + '</span>') +
         kpi('عربيات (استرشادي)', '<span dir="ltr">' + fmt(mr.totals.cars) + '</span>') +
         kpi('عمليات (من غير الأفلام)', money(mr.totals.opsNet)) +
         kpi('أفلام حماية', money(mr.totals.films)) +
         kpi('اكسسوارات + أخرى', money(num(mr.totals.acc) + num(mr.totals.other))) +
       '</div>' +
-      '<div class="row"><div class="nm">إجمالي إقفال الأيام</div><div class="val">' + money(mr.totals.total) + '</div></div>' +
-      (Math.abs(diff) > 0.5 ? '<p class="tiny red">فرق عن إيراد قائمة الدخل: <span dir="ltr">' + (diff > 0 ? '+' : '-') + fmt(Math.abs(diff)) + '</span> — يعني فيه أيام لسه ما اتقفلتش أو اتقفلت بعد الإقفال.</p>' : '<p class="tiny">مطابق لإيراد قائمة الدخل.</p>') +
-      (mr.postCloseDays.length ? '<p class="tiny red">أيام اتقفلت بعد إقفال الشهر: ' + mr.postCloseDays.map(function (x) { return esc(x); }).join(' · ') + '</p>' : '') +
+      '<div class="row"><div class="nm">إجمالي الأيام المسجلة</div><div class="val">' + money(mr.totals.total) + '</div></div>' +
+      (Math.abs(diff) > 0.5 ? '<p class="tiny red">فرق عن إيراد قائمة الدخل: <span dir="ltr">' + (diff > 0 ? '+' : '-') + fmt(Math.abs(diff)) + '</span> — يعني فيه أيام مسجلة مش داخلة في إجمالي قائمة الدخل، أو العكس.</p>' : '<p class="tiny">مطابق لإيراد قائمة الدخل.</p>') +
       (function () {
         var f = p.films || { dayClose: 0, statement: 0 };
         var df = Math.round((num(f.dayClose) - num(f.statement)) * 100) / 100;
-        return '<p class="tiny' + (Math.abs(df) > 0.5 ? ' red' : '') + '">أفلام حماية: من إقفال الأيام <span dir="ltr">' + fmt(f.dayClose) +
+        return '<p class="tiny' + (Math.abs(df) > 0.5 ? ' red' : '') + '">أفلام حماية: من الأيام المسجلة <span dir="ltr">' + fmt(f.dayClose) +
           '</span> · بند «أفلام حماية» في قائمة الدخل <span dir="ltr">' + fmt(f.statement) + '</span>' +
           (Math.abs(df) > 0.5 ? ' — فرق <span dir="ltr">' + (df > 0 ? '+' : '-') + fmt(Math.abs(df)) + '</span>' : ' — مطابق') + '</p>';
       })() +
@@ -3040,12 +3037,12 @@ function viewReport() {
         '<td class="n">' + (dx ? money(dx.other) : '<span class="dim">—</span>') + '</td>' +
         '<td class="n">' + (dx ? money(dx.total) : '<span class="dim">—</span>') + '</td>' +
         '<td class="n">' + (dx ? '<span dir="ltr">' + fmt(dx.cars) + '</span>' : '<span class="dim">—</span>') + '</td>' +
-        '<td class="n">' + (dx ? '<span dir="ltr">' + esc(timeHM(dx.closedAt)) + '</span>' + (dx.postClose ? ' <span class="red">·</span>' : '') : '<span class="dim">مفتوح</span>') + '</td>' +
+        '<td class="n">' + (dx ? '<span dir="ltr">' + esc(timeHM(dx.closedAt)) + '</span>' : '<span class="dim">—</span>') + '</td>' +
         '</tr>');
     }
     h += '<div class="sec"><h2>يوم بيوم — ' + esc(S.branch) + ' · ' + esc(monthAr(S.month)) + '</h2>' +
       '<div class="card"><div class="tblwrap"><table class="tbl daytbl">' +
-      '<tr><th>يوم</th><th>عمليات</th><th>أفلام</th><th>اكسسوارات</th><th>أخرى</th><th>إجمالي</th><th>عربيات</th><th>الإقفال</th></tr>' +
+      '<tr><th>يوم</th><th>عمليات</th><th>أفلام</th><th>اكسسوارات</th><th>أخرى</th><th>إجمالي</th><th>عربيات</th><th>اتسجل</th></tr>' +
       drows.join('') +
       '</table></div><p class="tiny">اضغط على أي يوم يفتحلك يومه. اليوم اللي ما اتسجلش بيبان فاضي (—) مش صفر. العربيات رقم استرشادي، مش جزء من أي مبلغ. <span class="eddot">●</span> = فيه رقم معدّل مانيوال بعد ما جه من برنامج الموظفين.</p></div></div>';
   }
@@ -3113,7 +3110,7 @@ function acctOpenState() {
 }
 function acctOpenToggle(open) {
   call('acctOpenSet', { open: !!open }, function (r) {
-    if (r && r.ok) { S.openOn = !!r.open; toast(r.open ? 'بقى مفتوح ✓' : 'اتقفل ✓'); render(); return; }
+    if (r && r.ok) { S.openOn = !!r.open; toast(r.open ? 'الحماية اتشالت ✓' : 'بقى محمي بباسورد ✓'); render(); return; }
     toast('مش اتعمل. جرب تاني');
   });
 }
@@ -3282,12 +3279,12 @@ function viewSettings() {
   var cats = S.cats || [];
   var o = S.opening;
   var pv = S.cancelPrev;
-  var h = '<div class="sec"><h2>قفل البرنامج</h2><div class="card">' +
-    '<div class="row"><div><div class="nm">' + (S.openOn === false ? 'مقفول بباسورد' : 'مفتوح بدون باسورد') + '</div>' +
+  var h = '<div class="sec"><h2>حماية البرنامج</h2><div class="card">' +
+    '<div class="row"><div><div class="nm">' + (S.openOn === false ? 'محمي بباسورد' : 'بدون باسورد') + '</div>' +
     '<div class="sub">' + (S.openOn === false ? 'بيفتح على شاشة باسورد الإدارة' : 'بيفتح على طول — اللينك خاص بيك') + '</div></div>' +
     '<button class="ghost" onclick="acctOpenToggle(' + (S.openOn === false ? '1' : '0') + ')" style="border-radius:999px;padding:8px 14px;border-color:#d4af37;color:#d4af37">' +
-    (S.openOn === false ? 'افتح بدون باسورد' : 'اقفله بباسورد') + '</button></div>' +
-    '<p class="tiny">لو قفلته، البرنامج بيرجع يطلب باسورد الإدارة بتاع الحسابات.</p>' +
+    (S.openOn === false ? 'شيل الباسورد' : 'حميه بباسورد') + '</button></div>' +
+    '<p class="tiny">لو حميته، البرنامج بيرجع يطلب باسورد الإدارة بتاع الحسابات.</p>' +
   '</div></div>' +
   '<div class="sec"><h2>باسوردات البرنامج</h2><div class="card">' +
     '<div class="field"><label>باسورد الإدارة الحالي</label><input class="inp" id="pwCur" type="password" autocomplete="current-password"></div>' +
@@ -3310,7 +3307,7 @@ function viewSettings() {
         return '<div class="sub">• ' + esc(t.name) + ' — ' + fmt(t.count) + ' سطر' + (num(t.total) ? ' · ' + money(t.total) : '') + '</div>';
       }).join('') : '<div class="sub">• مفيش سطور في تابات الحسابات</div>') +
       (num(pv.wallet.count) ? '<div class="sub">• دفتر المحافظ — ' + fmt(pv.wallet.count) + ' حركة (وارد ' + money(pv.wallet.in) + ' · منصرف ' + money(pv.wallet.out) + ')</div>' : '<div class="sub">• مفيش حركات محافظ</div>') +
-      (pv.dayrev ? '<div class="sub">• قائمة الدخل — إيراد اليوم ' + money(pv.dayrev.total) + ' (عمليات ' + money(pv.dayrev.ops) + ' · اكسسوارات ' + money(pv.dayrev.acc) + ' · أخرى ' + money(pv.dayrev.other) + ')</div>' : '<div class="sub">• مفيش إيراد إقفال لليوم ده</div>') +
+      (pv.dayrev ? '<div class="sub">• قائمة الدخل — إيراد اليوم ' + money(pv.dayrev.total) + ' (عمليات ' + money(pv.dayrev.ops) + ' · اكسسوارات ' + money(pv.dayrev.acc) + ' · أخرى ' + money(pv.dayrev.other) + ')</div>' : '<div class="sub">• مفيش إيراد مسجل لليوم ده</div>') +
       '<p class="tiny">اليوم هيرجع أصفار: مفيش سطور، مفيش حركات محافظ، ومفيش أثر في قائمة الدخل. اللي انت كتبته بإيدك في تابات الحسابات بيتشال كمان. سطور برنامج الموظفين نفسه ما بتتمسحش.</p>' +
       '<button class="primary" onclick="acctCancelDo()" style="background:#b4552d;color:#fff">أيوه، الغي اليوم</button>' +
       '<button class="ghost" onclick="acctCancelReset()" style="width:100%;margin-top:8px">رجوع</button>' +
@@ -3321,7 +3318,7 @@ function viewSettings() {
   else if (o.ok === false) h += '<div class="empty">مش قادر أجيب الأرصدة<br>' + esc(o.error || '') + '</div>';
   else {
     if (o.mode !== 'real') {
-      h += '<div class="trialbar"><b>أرصدة تجريبية</b><span>مش رسمية. الشهر ما يتقفلش قبل ما تثبتها.</span></div>';
+      h += '<div class="trialbar"><b>أرصدة تجريبية</b><span>مش رسمية. ثبّتها لما تبقى جاهزة.</span></div>';
     } else {
       h += '<div class="realbar"><b>أرصدة رسمية</b><span>دي الأرقام اللي الدفاتر بتبدأ منها.</span></div>';
     }
@@ -3458,8 +3455,6 @@ function loadPurchases() {
     if (S.screen === 'purchases') render();
   });
 }
-
-/* مفيش إقفال في الحسابات — الشاشة مبتسألش عن شهر مقفول خلاص */
 
 function loadPLines() {
   call('acctPLines', {}, function (r) {
@@ -3705,7 +3700,7 @@ function balSeedSet() {
       return;
     }
     var e = (r && r.error) || 'net';
-    S.balMsg = 'مش اتعملت التسوية — ' + (e === 'auth' ? 'الجلسة انتهت، اقفل وافتح البرنامج'
+    S.balMsg = 'مش اتعملت التسوية — ' + (e === 'auth' ? 'الجلسة انتهت، افتح البرنامج من جديد'
       : e === 'balance' ? 'مش قادر أحسب الميزان دلوقتي'
       : e === 'branch' ? 'اختار فرع الأول'
       : ('خطأ: ' + e));
@@ -3723,7 +3718,7 @@ function balSeedClear() {
       S.bal = undefined; loadBal(b); return;
     }
     var e = (r && r.error) || 'net';
-    S.balMsg = 'مش اتشالت — ' + (e === 'auth' ? 'الجلسة انتهت، اقفل وافتح البرنامج' : ('خطأ: ' + e));
+    S.balMsg = 'مش اتشالت — ' + (e === 'auth' ? 'الجلسة انتهت، افتح البرنامج من جديد' : ('خطأ: ' + e));
     S.balMsgBad = true; render();
   });
 }
@@ -4290,7 +4285,7 @@ function bind() {
       if (!confirm('متأكد إنك عايز تحذف الحركة دي؟ الحذف نهائي.')) return;
       call(route, { id: id }, function (r) {
         if (r && r.ok) { toast('اتحذفت ✓'); cacheClear(); loadForScreen(); return; }
-        toast(r && r.error === 'closed' ? 'الشهر ده مقفول' : ('مش اتحذفت — ' + errTxt(r)));
+        toast('مش اتحذفت — ' + errTxt(r));
       });
     };
   });
@@ -4475,7 +4470,7 @@ function bind() {
         toast('اتسجل ✓ واتحسب في مستحق الموظف');
         loadDeductions(); return;
       }
-      if (r && r.error === 'dayclosed') { toast('اليوم ده مقفول في التشغيل — افتحه الأول'); return; }
+      if (r && r.error === 'not_rec') { toast('اليوم ده مش مسجل في الحسابات — سجّله الأول'); return; }
       if (r && r.error === 'days') { toast('الأيام لازم تكون من نص يوم لـ ٣٠'); return; }
       if (r && r.error === 'worker') { toast('الموظف مش في القايمة'); return; }
       toast('مش اتسجل. جرب تاني');
@@ -4619,7 +4614,7 @@ function bind() {
       }
       if (r && r.error === 'zero') { toast('اليوم ده مفيش فيه بونص'); return; }
       if (r && r.error === 'off') { toast('بونص المشرفين موقوف في التشغيل'); return; }
-      if (r && r.error === 'noday') { toast('اليوم ده مش مقفول في التشغيل'); return; }
+      if (r && r.error === 'noday') { toast('اليوم ده مش مسجل في الحسابات'); return; }
       toast('مش اتسجل. جرب تاني');
     });
   };
@@ -4673,7 +4668,7 @@ function bind() {
         toast('اتسجلت ✓ واتحسبت في ميزان الفرع');
         loadTechPct(); return;
       }
-      if (r && r.error === 'dayclosed') { toast('اليوم ده مقفول في التشغيل — افتحه الأول'); return; }
+      if (r && r.error === 'not_rec') { toast('اليوم ده مش مسجل في الحسابات — سجّله الأول'); return; }
       if (r && r.error === 'tech') { toast('الفني مش في القايمة'); return; }
       toast('مش اتسجلت — ' + errTxt(r));
     });
@@ -4705,7 +4700,7 @@ function bind() {
         if (tab === 'exp') loadExpenses(); else if (tab === 'adv') loadAdvances(); else loadDeductions();
         return;
       }
-      if (r && r.error === 'dayclosed') { S.editForm.err = 'اليوم ده مقفول في التشغيل — افتحه الأول.'; render(); return; }
+      if (r && r.error === 'not_rec') { S.editForm.err = 'اليوم ده مش مسجل في الحسابات.'; render(); return; }
       if (r && r.error === 'advcap') {
         S.editForm.err = 'مش هينفع: أقصى سلفة مسموحة له ' + money(r.max) + ' ج (المسموح ٧٠٪ = ' + money(r.cap) + ' ج، وخد سلف تانية ' + money(r.taken) + ' ج).';
         render(); return;
@@ -4783,7 +4778,7 @@ function bind() {
         S.advForm.err = r.msg || 'مفيش مرتب متسجل للموظف ده — مفيش سلفة لحد ما المرتب يتسجل.';
         S.advForm.amount = pl.amount; S.advForm.note = pl.note; render(); return;
       }
-      if (r && r.error === 'dayclosed') { toast('اليوم ده مقفول في التشغيل — افتحه الأول'); return; }
+      if (r && r.error === 'not_rec') { toast('اليوم ده مش مسجل في الحسابات — سجّله الأول'); return; }
       if (r && r.error === 'worker') { toast('الموظف مش في القايمة'); return; }
       toast('مش اتسجلت. جرب تاني');
     });
@@ -4827,7 +4822,7 @@ function bind() {
                          : 'اتحفظ ✓ واتحسب في ميزان الفرع');
         loadExpenses(); return;
       }
-      if (r && r.error === 'dayclosed') { toast('اليوم ده مقفول في التشغيل — افتحه الأول'); return; }
+      if (r && r.error === 'not_rec') { toast('اليوم ده مش مسجل في الحسابات — سجّله الأول'); return; }
       toast('مش اتحفظ — ' + errTxt(r));
     });
   };
@@ -4904,7 +4899,7 @@ function bind() {
     var v = prompt('اكتب المبلغ الموجود في الدرج (الجرد):');
     if (v == null) return;
     call('acctCashSave', { date: S.date, branch: S.branch, counted: v }, function (r) {
-      if (r && r.ok) { toast('اتقفلت ✓'); loadCash(); } else toast('مش اتحفظ');
+      if (r && r.ok) { toast('اتسجل الجرد ✓'); loadCash(); } else toast('مش اتحفظ');
     });
   };
   /* خزينة: تغيير الشهر، حركة يدوية، حذف حركة يدوية */
@@ -4957,8 +4952,7 @@ function bind() {
         loadCash(); return;
       }
       var e = (r && r.error) || '';
-      toast(e === 'closed' ? 'الشهر مقفول — افتحه الأول'
-        : e === 'amount' ? ('المبلغ غلط في السطر ' + ((r && r.row) || ''))
+      toast(e === 'amount' ? ('المبلغ غلط في السطر ' + ((r && r.row) || ''))
         : e === 'note' ? ('البيان ناقص في السطر ' + ((r && r.row) || ''))
         : e === 'date' ? ('التاريخ غلط في السطر ' + ((r && r.row) || ''))
         : 'مش اتحفظت — مفيش أي حركة نزلت');
@@ -5008,7 +5002,7 @@ function bind() {
                  : { date: date, branch: S.branch, kind: f.kind || 'in', amount: amount, note: note, wallet: S.wallet }, function (r) {
       cms.disabled = false;
       if (r && r.ok) { S.cashForm = null; S.date = date; S.focusMoves = 'cashMoves'; toast(editing ? 'اتعدلت الحركة ✓' : 'اتحفظت الحركة ✓'); loadCash(); return; }
-      toast(r && r.error === 'closed' ? 'الشهر مقفول — افتحه الأول' : (r && r.error === 'note' ? 'اكتب البيان' : 'مش اتحفظت'));
+      toast(r && r.error === 'note' ? 'اكتب البيان' : 'مش اتحفظت');
     });
   };
   document.querySelectorAll('[data-delcash]').forEach(function (b) {
@@ -5017,7 +5011,7 @@ function bind() {
       if (!confirm('تحذف الحركة دي؟ الرصيد هيتظبط عليها.')) return;
       call('acctCashMoveDel', { id: id }, function (r) {
         if (r && r.ok) { toast('اتلغت ✓'); loadCash(); return; }
-        toast(r && r.error === 'closed' ? 'الشهر مقفول' : 'مش اتحذفت');
+        toast('مش اتحذفت');
       });
     };
   });
@@ -5025,8 +5019,8 @@ function bind() {
 
 /* ---------- purchases + month lock + opening (bind) ---------- */
 
-/* ================= أقسام بتفتح وتقفل =================
-   في الإعدادات والأساسيات: كل قسم مقفول في الأول، ويفتح واحد بس،
+/* ================= أقسام بتتفتح وتتطوى =================
+   في الإعدادات والأساسيات: كل قسم متطوي في الأول، ويتفتح واحد بس،
    والعنوان بالخط الذهبي زي ما هو + سهم صغير. */
 var ACC_SECS = [];
 function accInit() {
@@ -5758,7 +5752,7 @@ function bindExtra() {
       ps.disabled = false;
       if (r && r.ok) { S.purForm = null; toast('اتحفظ ✓ ونزل منصرف في دفتر ' + wLabel(payload.wallet)); loadPurchases(); return; }
       if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت'); return; }
-      toast(r && r.error === 'dayclosed' ? 'اليوم ده مقفول في التشغيل — افتحه الأول' : 'مش اتحفظ. جرب تاني');
+      toast(r && r.error === 'not_rec' ? 'اليوم ده مش مسجل في الحسابات — سجّله الأول' : 'مش اتحفظ. جرب تاني');
     });
   };
   document.querySelectorAll('[data-pline]').forEach(function (b) {
@@ -5778,7 +5772,7 @@ function bindExtra() {
   });
   var po = document.getElementById('promoteOpen');
   if (po) po.onclick = function () {
-    if (!confirm('تثبيت الأرصدة دي كرسمية؟ بعد كده الشهر يقدر يتقفل.')) return;
+    if (!confirm('تثبيت الأرصدة دي كرسمية؟ بعد كده الأرقام تبقى رسمية.')) return;
     po.disabled = true;
     call('acctOpenPromote', { confirm: 'yes' }, function (r) {
       po.disabled = false;
@@ -5874,7 +5868,7 @@ function bindExtra() {
         loadAccounts(); return;
       }
       if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت منها'); return; }
-      toast(r && r.error === 'closed' ? 'الشهر مقفول' : 'مش اتحفظ');
+      toast('مش اتحفظ');
     });
   };
   var ao = document.getElementById('addOpen');
