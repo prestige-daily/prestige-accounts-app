@@ -1200,7 +1200,7 @@ function viewExpForm() {
   var brs = BRANCHES.map(function (b) {
     return '<option value="' + esc(b) + '"' + ((f.branch || S.branch) === b ? ' selected' : '') + '>' + esc(b) + '</option>';
   }).join('');
-  return '<div class="sec"><h2>مصروف جديد</h2><div class="card">' +
+  return cartBoxHtml('expCart', 'acctExpenseAdd') + '<div class="sec"><h2>مصروف جديد</h2><div class="card">' +
     '<div class="field"><label>البند *</label><input class="inp" id="f_cat" value="' + esc(f.catText || '') + '" placeholder="اكتب البند هنا">' +
       (catChips ? '<div class="chips wrap" style="margin-top:8px">' + catChips + '</div>' : '') + '</div>' +
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="f_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
@@ -1217,6 +1217,7 @@ function viewExpForm() {
       '<p class="tiny">لو انت سجلت المصروف ده في طريقة الدفع الأول، علّم هنا — عشان ماينزلش مرتين.</p></div>' +
     '<div class="field"><label>مين دفع</label><input class="inp" id="f_by" value="' + esc(f.paidBy || '') + '" placeholder="اسم اللي دفع"></div>' +
     '<button class="primary" id="f_save">حفظ المصروف</button>' +
+    '<button class="ghost" id="f_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     '<button class="ghost" id="f_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
   '</div></div>';
 }
@@ -3624,7 +3625,7 @@ function clearBranchData() {
   S.accbuy = null; S.accbuyForm = null;
   S.must = null; S.mustForm = null;
   S.vendors = null; S.vendorForm = null; S.vendorRow = null; S.vendorPick = '';
-  S.chanLed = null;
+  S.chanLed = null; S.expCart = [];
   S.log = null; S.logSrc = ''; S.logRecent = null;
   S.editForm = null;
   S.chanForm = null; S.accForm = null;
@@ -3865,6 +3866,41 @@ function render() {
 }
 var _lastFormOpen = false;
 
+/* ===== سلة الإدخال المتعدد =====
+   نفس النمط في كل الشاشات: صفوف بتتجمع في السلة، ونداء واحد بيحفظهم كلهم على السيرفر. */
+function cartRows(key) { if (!S[key]) S[key] = []; return S[key]; }
+function cartCount(key) { return (S[key] || []).length; }
+function cartBoxHtml(key, route) {
+  var c = cartRows(key);
+  if (!c.length) return '';
+  var tot = 0;
+  c.forEach(function (r) { tot += num(r.amount); });
+  return '<div class="sec"><h2>قبل الحفظ <span class="more">' + c.length + '</span></h2><div class="card">' +
+    c.map(function (r, i) {
+      return '<div class="row"><div><div class="nm">' + esc(r.__line || '') + ' · ' + money(num(r.amount)) + '</div>' +
+        '<div class="sub">' + esc(dateAr(r.date || S.date)) + (r.wallet ? ' · ' + esc(wLabel(r.wallet)) : '') +
+        (r.__sub ? ' · ' + esc(r.__sub) : '') + '</div></div>' +
+        '<div class="chips"><button class="editbtn" data-cartx="' + esc(key + '|' + i) + '">شيل</button></div></div>';
+    }).join('') +
+    '<div class="row"><div class="nm">الإجمالي</div><div class="val" dir="ltr">' + fmt(tot) + '</div></div>' +
+    '<button class="primary" data-cartsave="' + esc(key + '|' + route) + '">حفظ الكل (' + c.length + ')</button>' +
+    '<p class="tiny">مفيش أي حاجة اتحفظت لسه — اضغط «حفظ الكل» عشان تنزل كل الصفوف مرة واحدة.</p>' +
+  '</div></div>';
+}
+function cartSave(key, route) {
+  var c = cartRows(key);
+  if (!c.length) return;
+  var rows = c.map(function (r) { var o = {}, k; for (k in r) if (k.indexOf('__') !== 0) o[k] = r[k]; return o; });
+  call('acctBatchSave', { route: route, branch: S.branch, date: S.date, rows: rows }, function (res) {
+    if (res && res.ok) { S[key] = []; toast('اتحفظ ' + res.saved + ' حركة ✓'); cacheClear(); loadForScreen(); return; }
+    if (res && res.errors && res.errors.length) {
+      toast('اتحفظ ' + res.saved + ' وفشل ' + res.failed + ' — صف ' + res.errors[0].row + ': ' + (res.errors[0].error || ''));
+      return;
+    }
+    toast('مش اتحفظ — ' + errTxt(res));
+  });
+}
+
 /* ============ قائمة اختيار بعنوان ثابت ============
    كل قائمة منسدلة بتتحول لشيت بيطلع من تحت، وفوقه عنوان الحقل نفسه
    ويفضل ثابت وهو بيعمل سكرول في الاختيارات. */
@@ -4002,6 +4038,18 @@ function bind() {
       if (nw === S.wallet) return;
       S.wallet = nw; S.cash = null; S.cashForm = null; render();
       if (S.screen === 'cash') loadCash();
+    };
+  });
+  document.querySelectorAll('[data-cartx]').forEach(function (b) {
+    b.onclick = function () {
+      var v = String(this.getAttribute('data-cartx')).split('|');
+      var c = cartRows(v[0]); c.splice(Number(v[1]), 1); render();
+    };
+  });
+  document.querySelectorAll('[data-cartsave]').forEach(function (b) {
+    b.onclick = function () {
+      var v = String(this.getAttribute('data-cartsave')).split('|');
+      cartSave(v[0], v[1]);
     };
   });
   document.querySelectorAll('[data-chanw]').forEach(function (b) {
@@ -4387,6 +4435,22 @@ function bind() {
   };
   var fc = document.getElementById('f_cancel');
   if (fc) fc.onclick = function () { S.expForm = null; render(); };
+  var fa = document.getElementById('f_add');
+  if (fa) fa.onclick = function () {
+    var g2 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var p2 = { catText: g2('f_cat'), amount: g2('f_amount'), date: g2('f_date'), branch: S.branch,
+               note: g2('f_note'), paidBy: g2('f_by'), wallet: (S.expForm && S.expForm.wallet) || '',
+               pre: !!(S.expForm && S.expForm.pre) };
+    if (!String(p2.catText || '').trim()) { toast('اكتب البند الأول'); return; }
+    if (!(Number(p2.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    if (!p2.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
+    p2.__line = String(p2.catText).trim();
+    p2.__sub = (p2.paidBy ? 'دفعها ' + p2.paidBy : '') + (p2.pre ? ' · مسجّل قبل كده' : '');
+    cartRows('expCart').push(p2);
+    S.expForm = { cat: (S.expForm && S.expForm.cat) || '', date: p2.date, wallet: p2.wallet };
+    toast('اتضاف للسلة (' + cartCount('expCart') + ')');
+    render();
+  };
   var fs = document.getElementById('f_save');
   if (fs) fs.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
