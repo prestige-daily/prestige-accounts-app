@@ -320,7 +320,7 @@ var S = {
   adv: null, advForm: null, advPeople: null, advCaps: null, ded: null, dedForm: null, dedPeople: null, editForm: null,
   tp: null, tpForm: null, sp: null, spForm: null, spPay: null, sd: null, sdPay: null,
   mats: null, matForm: null, log: null, logSrc: '', logRecent: null, rent: null, rentForm: null, cust: null, custForm: null, accbuy: null, accbuyForm: null, must: null, mustForm: null, vendors: null, vendorForm: null, vendorRow: null, vendorPick: '',
-  err: '', busy: false, expForm: null, purForm: null, openForm: null, wallet: 'cash'
+  err: '', busy: false, expForm: null, purForm: null, openForm: null, wallet: 'cash', empForm: null
 };
 
 function todayStr() {
@@ -422,7 +422,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 47;
+var APP_VER = 48;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -2593,6 +2593,7 @@ function loadSupDay() {
 function viewPayroll() {
   var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
     '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
+    '<button class="ghost" id="addEmp" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">+ موظف</button>' +
     '<span class="pill">' + (S.branch ? esc(S.branch) : 'كل الفروع') + '</span></div>' + branchChips();
   if (!S.sal) return shell(body + '<div class="spin"></div>');
   if (S.sal.ok === false) return shell(body + '<div class="empty">مش قادر أجيب المرتبات<br>' + esc(S.sal.error || '') + '</div>');
@@ -2618,8 +2619,45 @@ function viewPayroll() {
       'الفرع بيتحدد من قايمة موظفي البرنامج' +
       (num(S.sal.noBranch) ? '، وفي <span dir="ltr">' + fmt(S.sal.noBranch) + '</span> موظف من غير فرع — دول بيظهروا في «كل الفروع» بس' : '') +
       (num(S.sal.noSalary) ? '، وفي <span dir="ltr">' + fmt(S.sal.noSalary) + '</span> من غير مرتب متسجل' : '') + '.</p>';
+  /* ===== الموظفين: الاسم · الوظيفة · تاريخ التعيين · المرتب ===== */
+  var emps = S.sal.employees || [];
+  h += '<div class="sec"><h2>الموظفين <span class="more">' + emps.length + '</span></h2><div class="card">' +
+    (emps.length ? emps.map(function (e) {
+      return '<div class="row"><div><div class="nm">' + esc(e.name) +
+          (e.branch ? ' <span class="tiny">' + esc(e.branch) + '</span>' : '') +
+          (e.active === false ? ' <span class="tiny" style="color:#d4af37">موقوف</span>' : '') + '</div>' +
+        '<div class="sub">' + (e.job ? esc(e.job) : 'بدون وظيفة') +
+          ' · ' + (e.hireDate ? ('اتعيّن ' + esc(dateAr(e.hireDate))) : 'تاريخ التعيين مش متسجل') +
+          (e.salary == null ? ' · <b style="color:#d4af37">مفيش مرتب متسجل</b>' : '') + '</div></div>' +
+        '<div class="amt">' + (e.salary == null ? '—' : money(e.salary)) +
+          ' <button class="editbtn" data-empedit="' + esc(e.id) + '" style="color:#d4af37">تعديل</button>' +
+          ' <button class="del" data-empdel="' + esc(e.id) + '">×</button></div></div>';
+    }).join('') : '<div class="empty">مفيش موظفين مسجلين — اضغط «+ موظف» فوق</div>') +
+    '<p class="tiny">الموظف بيتسجل هنا مرة واحدة: الاسم · الوظيفة · تاريخ التعيين · المرتب. ' +
+      'تسجيل موظف ما بينزّلش أي مرتب ولا أي حركة في أي محفظة — المستحق بيتحسب لوحده من المرتب ناقص السلف والجزاء.</p>' +
+  '</div></div>';
   h += recentBlock('آخر الحركات على الفرع');
+  if (S.empForm) h = topInsert(h, viewEmpForm());
   return shell(h);
+}
+
+function viewEmpForm() {
+  var f = S.empForm || {};
+  var jobs = ['استقبال', 'فني', 'مشرف', 'محاسب'];
+  return '<div class="sec"><h2>' + (f.id ? 'تعديل موظف' : 'موظف جديد') + '</h2><div class="card">' +
+    '<div class="field"><label>الاسم *</label><input class="inp" id="em_name" value="' + esc(f.name || '') + '" placeholder="اسم الموظف"></div>' +
+    '<div class="field"><label>الوظيفة</label><input class="inp" id="em_job" value="' + esc(f.job || '') + '" placeholder="مثلاً: فني">' +
+      '<div class="chips wrap" style="margin-top:8px">' + jobs.map(function (j) {
+        return '<button type="button" data-emjob="' + esc(j) + '" class="ghost" style="border-radius:999px;padding:6px 12px;font-size:12px">' + esc(j) + '</button>';
+      }).join('') + '</div></div>' +
+    '<div class="two"><div class="field"><label>تاريخ التعيين</label><input class="inp" id="em_hire" type="date" value="' + esc(f.hireDate || S.date) + '"></div>' +
+    '<div class="field"><label>المرتب</label><input class="inp" id="em_salary" inputmode="decimal" value="' +
+      (f.salary == null || f.salary === '' ? '' : esc(String(f.salary))) + '" placeholder="0"></div></div>' +
+    (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + esc(f.err) + '</div>' : '') +
+    '<button class="primary" id="em_save">حفظ الموظف</button>' +
+    '<button class="ghost" id="em_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
+    '<p class="tiny">المرتب بيتكتب مرة واحدة هنا. مفيش أي صرف بيتعمل دلوقتي — الصرف بيتسجل من تاب السلف أو من المستحق.</p>' +
+  '</div></div>';
 }
 
 function loadPayroll() {
@@ -4129,7 +4167,7 @@ function enhanceSelects() {
 function anyFormOpen() {
   var keys = ['expForm', 'advForm', 'dedForm', 'tpForm', 'spForm', 'mustForm', 'protFilmForm', 'vendorForm',
               'vendorRow', 'accbuyForm', 'custForm', 'rentForm', 'matForm', 'profitForm', 'openForm',
-              'purForm', 'chanForm', 'accForm', 'masForm', 'cashForm', 'mdForm'];
+              'purForm', 'chanForm', 'accForm', 'masForm', 'cashForm', 'mdForm', 'empForm'];
   for (var i = 0; i < keys.length; i++) if (S[keys[i]]) return true;
   return false;
 }
@@ -4226,6 +4264,68 @@ function bind() {
       });
     };
   });
+  var aemp = document.getElementById('addEmp');
+  if (aemp) aemp.onclick = function () {
+    S.empForm = { id: '', name: '', job: '', hireDate: S.date, salary: '', err: '' };
+    render();
+  };
+  document.querySelectorAll('[data-empedit]').forEach(function (b) {
+    b.onclick = function () {
+      var id = String(this.getAttribute('data-empedit')), e = null;
+      ((S.sal && S.sal.employees) || []).forEach(function (x) { if (String(x.id) === id) e = x; });
+      if (!e) return;
+      S.empForm = { id: e.id, name: e.name, job: e.job || '', hireDate: e.hireDate || S.date,
+                    salary: (e.salary == null ? '' : e.salary), err: '' };
+      render();
+    };
+  });
+  document.querySelectorAll('[data-empdel]').forEach(function (b) {
+    b.onclick = function () {
+      var id = this.getAttribute('data-empdel');
+      if (!confirm('تحذف الموظف من القايمة؟ السلف والجزاءات المسجلة باسمه هتفضل في تاباتها.')) return;
+      call('acctEmpDel', { id: id }, function (r) {
+        if (r && r.ok) {
+          toast((r.advances || r.deductions)
+            ? ('اتحذف ✓ — ليه ' + fmt(r.advances) + ' سلفة و' + fmt(r.deductions) + ' جزاء لسه في تاباتهم')
+            : 'اتحذف ✓');
+          S.empForm = null; cacheClear(); loadPayroll(); return;
+        }
+        toast('مش اتحذف — ' + errTxt(r));
+      });
+    };
+  });
+  document.querySelectorAll('[data-emjob]').forEach(function (b) {
+    b.onclick = function () {
+      var el = document.getElementById('em_job');
+      if (el) el.value = this.getAttribute('data-emjob');
+      chipPick(this);
+    };
+  });
+  var emc = document.getElementById('em_cancel');
+  if (emc) emc.onclick = function () { S.empForm = null; render(); };
+  var ems = document.getElementById('em_save');
+  if (ems) ems.onclick = function () {
+    var g = function (id) { var el = document.getElementById(id); return el ? el.value : ''; };
+    var f0 = S.empForm || {};
+    var payload = { id: f0.id || '', name: g('em_name'), job: g('em_job'), hireDate: g('em_hire'),
+                    salary: String(g('em_salary')).trim() === '' ? 0 : g('em_salary'),
+                    branch: S.branch || '' };
+    if (!String(payload.name || '').trim()) { toast('اكتب اسم الموظف'); return; }
+    ems.disabled = true;
+    call('acctEmpSave', payload, function (r) {
+      ems.disabled = false;
+      if (r && r.ok) {
+        S.empForm = null;
+        toast(f0.id ? 'اتعدّل ✓' : 'اتضاف الموظف ✓ — مفيش أي مرتب اتنزّل، ده تسجيل بس');
+        cacheClear(); loadPayroll(); return;
+      }
+      S.empForm = { id: f0.id || '', name: payload.name, job: payload.job, hireDate: payload.hireDate,
+                    salary: payload.salary,
+                    err: (r && r.error === 'dup') ? ('فيه موظف مسجل بنفس الاسم: ' + (r.name || payload.name))
+                       : (r && r.error === 'name' ? 'اكتب اسم الموظف (حرفين على الأقل)' : errTxt(r)) };
+      render();
+    });
+  };
   document.querySelectorAll('[data-cartx]').forEach(function (b) {
     b.onclick = function () {
       var v = String(this.getAttribute('data-cartx')).split('|');
