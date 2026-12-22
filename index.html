@@ -415,10 +415,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 67;
+var APP_VER = 68;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1438-67';
+var BUILD_ID = 'b-2026-12-22-1440-68';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1033,6 +1033,8 @@ function mdOpen() {
   } else {
     S.mdForm = { date: S.date, cars: '', ops: '', acc: '', other: '', red: '', pd: '', xy: '', films: '', split: false };
   }
+  mdDistInit();
+  if (dr && dr.date) mdDistLoad(dr.date);
   render();
   call('acctFilms', { month: S.month, branch: S.branch }, function (r) {
     S.filmSale = (r && r.ok) ? num(r.sale) : null;
@@ -1048,14 +1050,19 @@ function mdCalc() {
   if (el) el.innerHTML = money(t);
   var d = document.getElementById('md_diff');
   if (d) {
-    var sum = 0;
-    WALLETS.forEach(function (w) { sum += mdNum(mdVal('md_w_' + wFieldOf(w.k))); });
+    var sum = mdDistAllSum();
     var diff = Math.round((t - sum) * 100) / 100;
     d.innerHTML = diff === 0
-      ? 'التوزيع مساوي للإجمالي ✓'
-      : ('الفرق بين الإجمالي والمحافظ: <b dir="ltr">' + fmt(diff) + '</b> — بينحفظ زي ما هو، وميزان الفرع هيوريك نفس الفرق');
+      ? 'التوزيع مساوي للإجمالي ✓ — مفيش باقي'
+      : (diff > 0
+          ? ('الباقي اللي لسه ما اتوزع: <b dir="ltr">' + fmt(diff) + '</b> من ' + money(t))
+          : ('التوزيع أكبر من الإجمالي بـ <b dir="ltr">' + fmt(Math.abs(diff)) + '</b> — مش هينحفظ كده'));
     d.className = 'tiny' + (diff === 0 ? '' : ' red');
   }
+  WALLETS.forEach(function (w) {
+    var el2 = document.getElementById('md_tot_' + w.k);
+    if (el2) el2.innerHTML = money(mdDistSum(w.k));
+  });
 }
 /* اللي المستخدم كتبه في الفورم بيتحفظ في الحالة قبل أي إعادة رسم.
    من غير كده أي زرار بيعيد الرسم (زي فتح/قفل التوزيع) بيمسح اللي اتكتب. */
@@ -1073,13 +1080,74 @@ function mdSync() {
     var el = document.getElementById('md_w_' + fid);
     if (el) f[fid] = el.value;
   });
+  mdDistSync();
 }
 function mdSplitToggle() {
   if (!S.mdForm) return;
   mdSync();
   S.mdForm.split = !S.mdForm.split;
+  if (S.mdForm.split) mdDistInit();
   render();
 }
+/* ===== توزيع اليوم على المحافظ بسطور متعددة =====
+   كل محفظة: سطور، كل سطر مبلغ + بيان حر يكتبه بنفسه.
+   المجموع لكل محفظة ظاهر، والباقي اللي لسه ما اتوزع ظاهر،
+   ولو المجموع زاد عن إجمالي اليوم بنرفض بوضوح. */
+function mdDistInit() {
+  var f = S.mdForm;
+  if (!f) return;
+  if (!f.dist) f.dist = {};
+  WALLETS.filter(function (w) { return w.on; }).forEach(function (w) {
+    if (!f.dist[w.k] || !f.dist[w.k].length) f.dist[w.k] = [{ a: '', n: '' }];
+  });
+}
+function mdDistSync() {
+  var f = S.mdForm;
+  if (!f || !f.dist) return;
+  Object.keys(f.dist).forEach(function (k) {
+    f.dist[k] = (f.dist[k] || []).map(function (row, i) {
+      var ai = document.getElementById('md_d_' + k + '_' + i + '_a');
+      var ni = document.getElementById('md_d_' + k + '_' + i + '_n');
+      return { a: ai ? ai.value : row.a, n: ni ? ni.value : row.n };
+    });
+  });
+}
+function mdDistSum(k) {
+  var f = S.mdForm, rows = (f && f.dist && f.dist[k]) || [], t = 0;
+  rows.forEach(function (r) { t += mdNum(r.a); });
+  return Math.round(t * 100) / 100;
+}
+function mdDistAllSum() {
+  var t = 0;
+  WALLETS.forEach(function (w) { t += mdDistSum(w.k); });
+  return Math.round(t * 100) / 100;
+}
+function mdDistAdd(k) {
+  mdSync();
+  var f = S.mdForm;
+  if (!f || !f.dist) return;
+  if (!f.dist[k]) f.dist[k] = [];
+  f.dist[k].push({ a: '', n: '' });
+  render();
+}
+function mdDistDel(k, i) {
+  mdSync();
+  var f = S.mdForm;
+  if (!f || !f.dist || !f.dist[k]) return;
+  if (f.dist[k].length <= 1) { f.dist[k] = [{ a: '', n: '' }]; render(); return; }
+  f.dist[k].splice(i, 1);
+  render();
+}
+function mdDistNote(k, i, txt) {
+  mdSync();
+  var f = S.mdForm;
+  if (!f || !f.dist || !f.dist[k] || !f.dist[k][i]) return;
+  f.dist[k][i].n = txt;
+  render();
+}
+/* اقتراحات البيان: بنود الإيراد اللي بيدخلها بنفسه — اقتراح بس، والبيان حر بالكامل */
+var MD_NOTE_HINTS = ['عمليات', 'اكسسوارات', 'إيرادات أخرى', 'ريداتير', 'Pdroid', 'Xy auto', 'أفلام حماية'];
+
 function manualDayCard(dr) {
   var f = S.mdForm;
   if (!f) {
@@ -1120,11 +1188,37 @@ function manualDayCard(dr) {
   };
   var splitBox = '';
   if (f.split) {
-    splitBox = '<div id="md_split" style="margin-top:6px">' + wl2.map(function (w) {
-      var fid = wFieldOf(w.k);
-      var v = (f[fid] === undefined || f[fid] === null || f[fid] === '') ? '' : f[fid];
-      return inp('md_w_' + fid, w.t, v);
-    }).join('') + '<p class="tiny" id="md_diff"></p></div>';
+    mdDistInit();
+    splitBox = '<div id="md_split" style="margin-top:6px">' +
+      '<p class="tiny" style="margin-bottom:6px">كل محفظة: زوّد سطور قد ما تحب — مبلغ + بيان بتكتبه بنفسك.</p>' +
+      wl2.map(function (w) {
+        var rows = f.dist[w.k] || [{ a: '', n: '' }];
+        var tot = mdDistSum(w.k);
+        return '<div style="border:1px solid #2a2a2a;border-radius:12px;padding:10px;margin-top:8px">' +
+          '<div class="row" style="margin:0;background:transparent;padding:0 0 6px">' +
+            '<div class="nm">' + esc(w.t) + '</div>' +
+            '<div class="val" id="md_tot_' + w.k + '">' + money(tot) + '</div>' +
+          '</div>' +
+          rows.map(function (r, i) {
+            return '<div style="display:flex;gap:6px;margin-top:6px;align-items:center">' +
+              '<input class="inp" id="md_d_' + w.k + '_' + i + '_a" inputmode="decimal" placeholder="المبلغ" value="' +
+                esc(r.a == null ? '' : String(r.a)) + '" oninput="mdCalc()" style="flex:0 0 36%">' +
+              '<input class="inp" id="md_d_' + w.k + '_' + i + '_n" placeholder="البيان" value="' +
+                esc(r.n == null ? '' : String(r.n)) + '" oninput="mdCalc()" style="flex:1">' +
+              '<button type="button" class="ghost" onclick="mdDistDel(\'' + w.k + '\',' + i + ')" style="flex:0 0 auto;padding:0 10px;border-color:#b4552d;color:#e08a5f">×</button>' +
+            '</div>';
+          }).join('') +
+          '<div class="chips wrap" style="margin-top:8px">' +
+            '<button type="button" class="ghost" onclick="mdDistAdd(\'' + w.k + '\')" style="padding:5px 12px;border-radius:999px;border-color:#d4af37;color:#d4af37">+ سطر</button>' +
+          '</div>' +
+          '<div class="chips wrap" style="margin-top:6px">' +
+            MD_NOTE_HINTS.map(function (h, hi) {
+              return '<button type="button" class="ghost" onclick="mdDistNote(\'' + w.k + '\',' + (rows.length - 1) + ',\'' + h + '\')" style="padding:4px 10px;border-radius:999px;font-size:11.5px">' + esc(h) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('') +
+      '<p class="tiny" id="md_diff"></p></div>';
   }
   return '<div class="sec" id="md_form"><h2>' + (dr ? 'تعديل أرقام اليوم' : 'أرقام يوم — إدخال يدوي') + '</h2><div class="card">' +
     '<div class="field"><label>اليوم</label><input class="inp" id="md_date" type="date" value="' + esc(f.date || S.date) + '"></div>' +
@@ -1171,11 +1265,26 @@ function mdSave() {
   var t = mdTotalNow();
   if (!(t > 0)) { toast('اكتب مبالغ اليوم الأول'); return; }
   /* توزيع المحافظ اختياري وبالإيد: اللي مش مكتوب بيفضل فاضي — مفيش كاش
-     بيتحط بالنيابة. ميزان الفرع هو اللي بيوريك الفرق لحد ما تنزّل الأرقام. */
+     بيتحط بالنيابة. ميزان الفرع هو اللي بيوريك الفرق لحد ما تنزّل الأرقام.
+     سطور متعددة: كل سطر (مبلغ + بيان) بيتسجل حركة مستقلة ببيانه. */
+  mdSync();
+  var distRows = [], wsum = 0, over = 0;
   WALLETS.forEach(function (w) {
-    var fid = wFieldOf(w.k);
-    if (document.getElementById('md_w_' + fid)) payload[fid] = mdVal('md_w_' + fid);
+    var rows = (f.dist && f.dist[w.k]) || [];
+    var sum = 0;
+    rows.forEach(function (r) {
+      var a = mdNum(r.a);
+      if (a > 0) { distRows.push({ wallet: w.k, amount: a, note: String(r.n || '').trim().slice(0, 120) }); sum += a; }
+    });
+    sum = Math.round(sum * 100) / 100;
+    if (sum > 0) { payload[wFieldOf(w.k)] = sum; wsum += sum; }
   });
+  wsum = Math.round(wsum * 100) / 100;
+  if (wsum > t + 0.009) {
+    toast('التوزيع أكبر من إجمالي اليوم بـ ' + moneyTxt(wsum - t) + ' — الإجمالي ' + moneyTxt(t) + ' والتوزيع ' + moneyTxt(wsum) + '. قلّل السطور.');
+    return;
+  }
+  if (distRows.length) payload.dist = distRows;
   call('acctMDaySave', payload, function (r) {
     if (r && r.ok) {
       S.mdForm = null;
@@ -1227,9 +1336,24 @@ function dayGap(x) {
   var g = Math.round((num(x.total) - w - num(x.revExp)) * 100) / 100;
   return Math.abs(g) > 0.009 ? g : 0;
 }
+function mdDistLoad(date) {
+  if (!date) return;
+  call('acctDayDist', { date: date, branch: S.branch }, function (r) {
+    if (!S.mdForm || !r || !r.ok || !r.rows || !r.rows.length) return;
+    var d = {};
+    r.rows.forEach(function (x) {
+      if (!d[x.wallet]) d[x.wallet] = [];
+      d[x.wallet].push({ a: x.amount, n: x.note || '' });
+    });
+    S.mdForm.dist = d;
+    mdDistInit();
+    if (S.mdForm.split) render();
+  });
+}
 function mdEditSplit(date) {
   mdEdit(date);
-  if (S.mdForm) { S.mdForm.split = true; render(); }
+  if (S.mdForm) { S.mdForm.split = true; mdDistInit(); render(); }
+  mdDistLoad(date);
 }
 function revGapStrip(rows, gapTotal) {
   /* فرق اليوم بييجي من السيرفر بنفس معادلة ميزان الفرع:
