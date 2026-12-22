@@ -31,6 +31,12 @@ button{font-family:inherit}
 @keyframes rspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @media (max-width:560px){.topact .uname{display:none}}
 .ghost{background:transparent;border:1px solid #2a2a2a;color:#a8a29a;border-radius:12px;padding:9px 13px;font-size:13px}
+/* دايره التحميل جمب نص الزرار + شريط رفيع فوق الشاشة طول أي تحميل */
+.spin2{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.28);border-top-color:#d4af37;border-radius:50%;animation:rspin .7s linear infinite;vertical-align:-2px;margin-inline-end:7px}
+button.btbusy{opacity:.85;cursor:default}
+#loadbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:99998;background:transparent;pointer-events:none;overflow:hidden}
+#loadbar i{display:block;height:100%;width:35%;background:linear-gradient(90deg,rgba(212,175,55,0),#d4af37,rgba(212,175,55,0));animation:lb 1.1s linear infinite}
+@keyframes lb{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
 .ghost:active{background:#161616}
 .balstrip{position:static;background:#0b0b0b;border-bottom:0;padding:8px 14px 4px;margin:0}
 .balstrip .bs1{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;font-size:12px;line-height:1.2}
@@ -415,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 69;
+var APP_VER = 70;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1444-69';
+var BUILD_ID = 'b-2026-12-22-1452-70';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -683,6 +689,69 @@ function updOff() {
   if (!UPDN) { var e = document.getElementById('updmark'); if (e) e.style.display = 'none'; }
 }
 
+/* ===== مؤشر تحميل لكل زرار =====
+   أي زرار بيعمل شغل مع السيرفر: دايره بتلف جمب النص + «جاري…» والزرار مقفول
+   لحد ما الشغل يخلص (عشان ما يتدوسش مرتين). وشريط رفيع فوق الشاشة بيبان
+   طول أي تحميل — تحويل بين الشاشات أو قراءة بيانات.
+   مفيش لوجو بيلف في وسط الشاشة. */
+var BUSY_N = 0, BUSY_EL = null, LAST_CLICK = null;
+(function () {
+  try {
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      while (t && t !== document.body && t.tagName !== 'BUTTON' && t.tagName !== 'A') t = t.parentNode;
+      if (t && t.tagName === 'BUTTON') {
+        LAST_CLICK = t;
+        setTimeout(function () { if (!BUSY_EL) LAST_CLICK = null; }, 800);
+      }
+    }, true);
+  } catch (e) {}
+})();
+function loadbar(on) {
+  try {
+    var d = document.getElementById('loadbar');
+    if (on) {
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'loadbar';
+        d.innerHTML = '<i></i>';
+        document.body.appendChild(d);
+      }
+    } else if (d && d.parentNode) d.parentNode.removeChild(d);
+  } catch (e) {}
+}
+function btnBusy(el) {
+  if (!el || el.__busy) return;
+  try {
+    el.__busy = 1; el.__txt = el.innerHTML;
+    el.disabled = true;
+    el.className = (el.className || '') + ' btbusy';
+    el.innerHTML = '<span class="spin2"></span>جاري…';
+  } catch (e) {}
+}
+function btnDone(el) {
+  if (!el || !el.__busy) return;
+  try {
+    el.__busy = 0;
+    el.disabled = false;
+    el.innerHTML = el.__txt || el.innerHTML;
+    el.className = String(el.className || '').replace(/\s*btbusy/g, '');
+  } catch (e) {}
+}
+function busyStart() {
+  BUSY_N++;
+  loadbar(true);
+  if (!BUSY_EL && LAST_CLICK) { BUSY_EL = LAST_CLICK; btnBusy(BUSY_EL); }
+}
+function busyEnd() {
+  BUSY_N = Math.max(0, BUSY_N - 1);
+  if (BUSY_N === 0) {
+    loadbar(false);
+    if (BUSY_EL) { btnDone(BUSY_EL); BUSY_EL = null; }
+    LAST_CLICK = null;
+  }
+}
+
 function call(m, p, cb) {
   p = p || {};
   if (S.adm && !p.adm) p.adm = S.adm;
@@ -696,7 +765,9 @@ function call(m, p, cb) {
     if (INFLIGHT[ck]) { INFLIGHT[ck].push(cb); if (hadHit) updOff(); return; }
     INFLIGHT[ck] = [];
   }
+  var busyOn = false;
   var fin = function (d) {
+    if (busyOn) { busyOn = false; busyEnd(); }
     if (ck) {
       if (d && d.ok) cput(ck, d);
       var w = INFLIGHT[ck] || []; delete INFLIGHT[ck];
@@ -710,6 +781,7 @@ function call(m, p, cb) {
   };
   if (MOCK) { setTimeout(function () { var r; try { r = mockCall(m, p); } catch (e) { r = { ok: false, error: 'mock_error' }; } cb(r); }, 90); return; }
   var url = API + '?api=1&m=' + encodeURIComponent(m) + '&p=' + encodeURIComponent(JSON.stringify(p)) + '&_=' + Date.now();
+  busyOn = true; busyStart();
   var done = false;
   var t = setTimeout(function () { if (!done) { done = true; fin({ ok: false, error: 'timeout' }); } }, 30000);
   fetch(url, { method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'follow', cache: 'no-store' })
