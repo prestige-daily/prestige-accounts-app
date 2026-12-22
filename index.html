@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 71;
+var APP_VER = 72;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1500-71';
+var BUILD_ID = 'b-2026-12-22-1503-72';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -524,7 +524,7 @@ function showUpdatedToast() {
     sessionStorage.removeItem('acc_upd_from');
     var d = document.createElement('div');
     d.id = 'updtoast';
-    d.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;' +
+    d.style.cssText = 'position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:99999;' +
       'background:#12351f;border:1px solid #2f7d4f;color:#b9f0c9;padding:10px 18px;border-radius:999px;' +
       'font-size:13px;font-weight:800;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45);' +
       'max-width:90vw;text-align:center';
