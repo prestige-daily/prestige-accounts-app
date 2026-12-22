@@ -422,10 +422,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 59;
+var APP_VER = 60;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1346-59';
+var BUILD_ID = 'b-2026-12-22-1355-60';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -473,8 +473,6 @@ function checkBuild(force) {
   var now = Date.now();
   if (!force && (now - BUILDCHK_AT) < BUILDCHK_EVERY) return;
   BUILDCHK_AT = now;
-  var tried = '';
-  try { tried = sessionStorage.getItem('acc_upd_try') || ''; } catch (e0) {}
   try {
     fetch('build.txt?t=' + now, { cache: 'no-store' })
       .then(function (r) { return r && r.ok ? r.text() : ''; })
@@ -482,13 +480,18 @@ function checkBuild(force) {
         t = String(t || '').trim();
         if (!t) return;
         if (t === String(BUILD_ID)) {
-          try { sessionStorage.removeItem('acc_upd_try'); sessionStorage.removeItem('acc_upd_n'); } catch (e1) {}
+          /* إحنا على أحدث نسخة: نمسح علامات المحاولة */
+          try {
+            sessionStorage.removeItem('acc_upd_r');
+            sessionStorage.removeItem('acc_upd_from');
+            sessionStorage.removeItem('acc_upd_try');
+            sessionStorage.removeItem('acc_upd_n');
+          } catch (e1) {}
           clearUpdBar();
           return;
         }
-        /* فيه بيلد جديد: بنحدّث لوحدنا من غير ما نستأذن.
-           استثناء واحد: لو فيه فورم مفتوح أو المستخدم بيكتب، منعملش تحديث
-           عشان ما نضيّعش اللي كتبه — بنعرض الشريط بداله. */
+        /* فيه بصمة جديدة على السيرفر وإحنا لسه على القديمة.
+           مش بنعمل أي حاجة لو فيه كتابة لسه ما اتحفظتش — الشريط بس. */
         var busy = false;
         try {
           var ae = document.activeElement;
@@ -496,14 +499,11 @@ function checkBuild(force) {
           if (S && (S.mdForm || S.expForm || S.purForm || S.advForm || S.dedForm || S.rentForm || S.matForm || S.advSettle)) busy = true;
           if (isDirty()) busy = true;
         } catch (e2) {}
-        var n = 0;
-        try { n = Number(sessionStorage.getItem('acc_upd_n') || 0); } catch (e3) {}
+        var r = 0;
+        try { r = Number(sessionStorage.getItem('acc_upd_r') || 0); } catch (e3) {}
         if (busy) { showBuildBar(t); return; }
-        if (n < 2) {
-          try { sessionStorage.setItem('acc_upd_n', String(n + 1)); } catch (e4) {}
-          hardReload();
-          return;
-        }
+        /* نجرب لحد ٣ محاولات، وكل محاولة بمسار مختلف عن اللي قبلها */
+        if (r < 3) { hardReload(); return; }
         showUpdFail(t);
       })
       .catch(function () {});
@@ -530,15 +530,28 @@ function showUpdateBar(v) {
 /* تحديث حقيقي: بنفتح رابط جديد بكويري، فالويب فيو (الـAPK) والمتصفح مايقدروش
    يخدموا النسخة القديمة من الكاش. location.reload لوحدها بترجع الملف المخزّن
    لأن GitHub Pages بيبعت max-age=600. */
+function updUrl(n) {
+  /* كل محاولة بمسار مختلف: index.html?b=… ثم الجذر /?b=… ثم index.html?b=…&alt=1
+     عشان الكاش (بتاع المتصفح أو الـCDN) ما يرجّعش نفس الملف لنفس الرابط. */
+  var base = location.href.split('#')[0].split('?')[0];
+  if (n === 2) {
+    var root = base.replace(/index\.html$/i, '');
+    base = root;
+    if (base.charAt(base.length - 1) !== '/') base += '/';
+  }
+  return base + '?b=' + Date.now() + '&r=' + n;
+}
 function hardReload() {
-  try { sessionStorage.setItem('acc_upd_try', '1'); } catch (e0) {}
-  var go = function () {
-    try {
-      var u = location.href.split('#')[0].replace(/([?&])(v|b)=[^&]*/g, '$1').replace(/[?&]+$/, '');
-      u += (u.indexOf('?') < 0 ? '?' : '&') + 'b=' + Date.now() + '&v=' + encodeURIComponent(BUILD_ID);
-      location.replace(u);
-    } catch (e) { location.reload(); }
-  };
+  var n = 0;
+  try { n = Number(sessionStorage.getItem('acc_upd_r') || 0); } catch (e0) {}
+  n = n + 1;
+  try {
+    sessionStorage.setItem('acc_upd_r', String(n));
+    sessionStorage.setItem('acc_upd_from', String(BUILD_ID));
+    sessionStorage.setItem('acc_upd_try', '1');
+  } catch (e1) {}
+  var u = updUrl(n);
+  var go = function () { try { location.replace(u); } catch (e) { location.reload(); } };
   try {
     var jobs = [];
     if (window.caches && caches.keys) {
@@ -555,6 +568,23 @@ function hardReload() {
   } catch (e) {}
   go();
 }
+/* ===== سيرفس وركر: الشبكة الأول دايماً =====
+   كل فتح أو تحديث بيروح للشبكة، والكاش بيبقى بديل بس لو النت وقع.
+   عشان كده GitHub Pages (max-age=600) ما يقدرش يرجّع نسخة قديمة بعد التحديث. */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    var ua = navigator.userAgent || '';
+    if (ua.indexOf('; wv)') >= 0) return;
+    var reg = function () {
+      try {
+        navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' });
+      } catch (e) {}
+    };
+    if (document.readyState === 'complete') reg();
+    else window.addEventListener('load', reg);
+  } catch (e) {}
+})();
 /* جوه الـAPK (Android WebView): أول تحميل في الجلسة بياخد رابط بإصدار،
    فالصفحة القديمة ماتفضلش معلّقة في كاش الويب فيو بعد أي تحديث. */
 (function () {
