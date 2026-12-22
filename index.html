@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 74;
+var APP_VER = 75;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1510-74';
+var BUILD_ID = 'b-2026-12-23-0145-75';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -871,6 +871,8 @@ var TABS = [
   { k: 'setup', t: 'الأساسيات' },
   { k: 'users', t: 'المستخدمين' },
   { k: 'log', t: 'السجل' },
+  { k: 'recon', t: 'كشف المطابقة' },
+  { k: 'audit', t: 'سجل التعديلات' },
   { k: 'settings', t: 'الإعدادات' }
 ];
 
@@ -880,8 +882,8 @@ var NAV_GROUPS = [
   { t: 'الإيراد والتحصيل', items: ['rev', 'cash', 'channels', 'protfilms'] },
   { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
   { t: 'الفنيين والمشرفين', items: ['techpct', 'suppct', 'supday', 'payroll'] },
-  { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report'] },
-  { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'settings'] }
+  { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon'] },
+  { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'audit', 'settings'] }
 ];
 function tabLabel(k) {
   var x = TABS.filter(function (t) { return t.k === k; })[0];
@@ -890,6 +892,7 @@ function tabLabel(k) {
 /* اسم التاب اللي هو فاتحه — ثابت فوق الشاشة عشان يعرف هو فين */
 var PAGE_EXTRA = { nohome: 'مفيش شاشات', protfilms: 'أفلام الحماية', profit: 'الأرباح', accounts: 'الحسابات', partners: 'الشركاء',
                    report: 'تقرير الشهر', setup: 'الأساسيات', users: 'المستخدمين', log: 'السجل', settings: 'الإعدادات',
+                   recon: 'كشف المطابقة', audit: 'سجل التعديلات',
                    channels: 'طرق الدفع', cash: 'الخزينة', vendors: 'الموردين', accbuy: 'شراء اكسسوارات',
                    must: 'مصطفى اكسسوارات', payroll: 'المرتبات' };
 function pageTitle() {
@@ -921,7 +924,7 @@ var ROLE_TABS = {
   'مدير': null,
   'محاسب': ['rev', 'expenses', 'advances', 'deductions', 'cash', 'channels', 'protfilms',
             'purchases', 'mats', 'rent', 'cust', 'accbuy', 'must', 'vendors', 'accounts', 'partners',
-            'report', 'log'],
+            'report', 'log', 'recon'],
 };
 /* أول تاب متاح للدور — مفيش رجوع للنهاردة بعد ما اتشالت */
 function homeTab() {
@@ -1839,11 +1842,14 @@ function viewAdvances() {
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.amount != null ? ' · الأصل ' + money(x.orig.amount) : '') : '') +
         (x.id ? ' <button class="editbtn" data-ed="adv|' + esc(x.id) + '" style="color:#d4af37">تعديل</button>' : '') +
+        (x.id ? ' · قسط شهري: ' + (num(instOf(x.id)) ? money(instOf(x.id)) : '<span class="dim">مفيش</span>') +
+          ' <button class="editbtn" data-inst="' + esc(x.id) + '" style="color:#d4af37">قسط</button>' : '') +
         (x.id && x.src === 'acct' ? ' <button class="del" data-rowdel="acctAdvanceDel|' + esc(x.id) + '">×</button>' : '') +
         '</div></div>' +
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش سلف الشهر ده</div>') + '</div></div>';
 
+  if (S.instForm) h = topInsert(h, viewInstForm());
   if (S.advSettle) h = topInsert(h, viewAdvSettleForm());
   if (S.editForm && S.editForm.tab === 'adv') h += viewEditCard();
   if (cartCount('advCart')) h = topInsert(h, cartBoxHtml('advCart', 'acctAdvanceAdd'));
@@ -1924,6 +1930,10 @@ function loadAdvances() {
       S.adv = r;
       if (r.people && r.people.length) S.advPeople = r.people;
       if (r.caps) S.advCaps = r.caps;
+      call('acctAdvInst', { branch: S.branch }, function (ri) {
+        S.advInst = (ri && ri.ok) ? (ri.rows || []) : [];
+        if (S.screen === 'advances') render();
+      });
     } else S.adv = { ok: false, error: (r && r.error) || 'net' };
     if (S.screen === 'advances') render();
   });
@@ -2872,6 +2882,182 @@ function logTable(rows, compact) {
 
 function dsLog(iso) { return dateAr(iso).replace(/\s*\d{4}\s*$/, ''); }
 
+
+/* ============ قسط السلفة الشهري ============
+   السلفة اللي ليها قسط بتتخصم من المرتب كل شهر لحد ما الباقي يخلص.
+   من غير قسط: بتتخصم كاملة في شهرها زي الأول. */
+function instOf(id) {
+  var list = S.advInst || [], i;
+  for (i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return num(list[i].monthly);
+  return 0;
+}
+function instRow(id) {
+  var list = S.advInst || [], i;
+  for (i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) return list[i];
+  return null;
+}
+function openInstForm(id) {
+  var r = instRow(id) || {};
+  S.instForm = { id: id, worker: r.worker || '', amount: r.amount || 0, monthly: r.monthly || '' };
+  render();
+}
+function viewInstForm() {
+  var f = S.instForm || {};
+  return '<div class="sec"><h2>قسط شهري للسلفة</h2><div class="card">' +
+    '<p class="tiny">' + esc(f.worker || '') + ' · السلفة ' + money(f.amount || 0) + '</p>' +
+    '<div class="field"><label>القسط الشهري (ج.م) — سيبها فاضية عشان تتخصم كاملة في شهرها</label>' +
+      '<input class="inp" id="in_monthly" inputmode="decimal" value="' + esc(f.monthly === 0 ? '' : (f.monthly || '')) + '" placeholder="مثال: 500"></div>' +
+    '<div class="two"><button class="primary" onclick="saveAdvInst()">حفظ القسط</button>' +
+      '<button class="ghost" onclick="S.instForm=null;render()">إلغاء</button></div>' +
+    '<p class="tiny">القسط بيتخصم من مرتب الموظف كل شهر لحد ما إجمالي السلفة يتسدد. لو سجّلت سداد في الشهر، السداد هو اللي بيتخصم بدل القسط.</p>' +
+  '</div></div>';
+}
+function saveAdvInst() {
+  var f = S.instForm || {};
+  var el = document.getElementById('in_monthly');
+  var v = el ? String(el.value || '').trim() : '';
+  call('acctAdvInstSave', { id: f.id, monthly: v === '' ? 0 : v, branch: S.branch, worker: f.worker || '' }, function (r) {
+    if (!r || !r.ok) { alert('مش قادر أحفظ القسط'); return; }
+    S.instForm = null; loadAdvances();
+  });
+}
+
+/* ============ كشف مطابقة المحافظ ============
+   المحسوب من دفتر المحفظة مقابل الرصيد الفعلي اللي بيتعدّ بالإيد.
+   الفرق = المحسوب − الفعلي. */
+function loadRecon() {
+  S.recon = null; render();
+  call('acctRecon', { month: S.month, branch: S.branch }, function (r) {
+    S.recon = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (S.screen === 'recon') render();
+  });
+}
+function viewRecon() {
+  var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
+    '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
+    '<span class="pill">' + esc(S.branch || '') + '</span></div>' + branchChips();
+  var d = S.recon;
+  if (!d) return shell(body + '<div class="spin"></div>');
+  if (d.ok === false) return shell(body + '<div class="empty">مش قادر أجيب كشف المطابقة<br>' + esc(d.error || '') + '</div>');
+  var rows = d.rows || [];
+  var h = body +
+    '<div class="hero"><div class="lbl">مطابقة المحافظ · ' + esc(monthAr(S.month)) + ' · ' + esc(S.branch || '') + '</div>' +
+      '<div class="big"' + (d.diffTotal == null || num(d.diffTotal) === 0 ? '' : ' style="color:#e05252"') + '>' +
+        (d.diffTotal == null ? '—' : sgn(d.diffTotal)) + '<span>فرق</span></div>' +
+      '<div class="sub">المحسوب من الدفتر ' + money(d.computedTotal) + ' · الفعلي ' +
+        (d.actualTotal == null ? 'لسه مفيش جرد' : money(d.actualTotal)) +
+        ' · <span dir="ltr">' + fmt(d.counted) + '</span> من <span dir="ltr">' + fmt(rows.length) + '</span> محفظة اتجردت</div></div>' +
+    '<div class="chips" style="margin:0 0 10px"><button class="ghost" onclick="reconPdf()">تحميل PDF</button>' +
+      '<button class="ghost" onclick="reconXls()">تحميل Excel</button></div>';
+  h += '<div class="sec"><h2>المحافظ <span class="more">' + rows.length + '</span></h2><div class="card"><div class="tblwrap"><table class="tbl">' +
+    '<tr><th>المحفظة</th><th>الفرق</th><th>المحسوب</th><th>الفعلي</th><th>أول المدة</th><th>وارد</th><th>صادر</th></tr>' +
+    rows.map(function (r) {
+      var dcell = (r.diff == null) ? '<span class="dim">—</span>'
+        : (num(r.diff) === 0 ? '<span style="color:#4caf50">مطابق</span>' : '<span class="amt red">' + sgn(r.diff) + '</span>');
+      return '<tr><td class="n">' + esc(r.label) + '</td>' +
+        '<td>' + dcell + '</td>' +
+        '<td class="n">' + fmt(r.computed) + '</td>' +
+        '<td>' + (r.actual == null ? '<span class="dim">—</span>' : fmt(r.actual)) + '</td>' +
+        '<td>' + fmt(r.opening) + '</td>' +
+        '<td>' + fmt(r.inTotal) + '</td>' +
+        '<td>' + fmt(r.outTotal) + '</td></tr>';
+    }).join('') +
+    '<tr class="tot"><td>الإجمالي</td>' +
+      '<td>' + (d.diffTotal == null ? '—' : sgn(d.diffTotal)) + '</td>' +
+      '<td>' + fmt(d.computedTotal) + '</td>' +
+      '<td>' + (d.actualTotal == null ? '—' : fmt(d.actualTotal)) + '</td><td></td><td></td><td></td></tr>' +
+    '</table></div></div></div>';
+  h += '<div class="sec"><h2>الجرد الفعلي</h2><div class="card">' +
+    rows.map(function (r) {
+      return '<div class="field"><label>' + esc(r.label) +
+        (r.at ? ' · آخر جرد ' + esc(r.at) + (r.by ? ' · ' + esc(r.by) : '') : '') + '</label>' +
+        '<input class="inp" id="wc_' + esc(r.key) + '" inputmode="decimal" value="' +
+          (r.actual == null ? '' : esc(r.actual)) + '" placeholder="الرصيد الفعلي في الدرج / الحساب"></div>';
+    }).join('') +
+    '<button class="primary" onclick="saveRecon()">حفظ الجرد</button>' +
+    '<p class="tiny">اكتب اللي عدّيته فعلاً في كل محفظة، والبرنامج يقارنه باللي الدفتر بيقوله. الفرق = المحسوب من الدفتر − الفعلي: بالموجب يعني ناقص عندك في المحفظة، وبالسالب يعني زيادة. مفيش أي رقم هنا بيتحسب تلقائي غير اللي جاي من الدفتر.</p>' +
+  '</div></div>';
+  return shell(h);
+}
+function reconPdf() {
+  toast('بجهّز الـ PDF...');
+  call('acctReconPdf', { month: S.month, branch: S.branch }, function (r) {
+    if (r && r.ok && r.pdfBase64) plSaveFile(r.pdfBase64, r.pdfName || 'كشف-المطابقة.pdf', 'application/pdf');
+    else toast('مش قادر أجهّز الملف');
+  });
+}
+function reconXls() {
+  toast('بجهّز الـ Excel...');
+  call('acctReconBook', { month: S.month, branch: S.branch }, function (r) {
+    if (r && r.ok && r.xlsxBase64) plSaveFile(r.xlsxBase64, r.xlsxName || 'كشف-المطابقة.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    else toast('مش قادر أجهّز الملف');
+  });
+}
+function saveRecon() {
+  var d = S.recon || {}, rows = d.rows || [], counts = {}, i, any = false;
+  for (i = 0; i < rows.length; i++) {
+    var el = document.getElementById('wc_' + rows[i].key);
+    if (!el) continue;
+    var v = String(el.value || '').trim();
+    if (v === '') continue;
+    counts[rows[i].key] = v; any = true;
+  }
+  if (!any) { alert('اكتب رصيد محفظة واحدة على الأقل'); return; }
+  call('acctReconSave', { month: S.month, branch: S.branch, counts: counts }, function (r) {
+    if (!r || !r.ok) { alert('مش قادر أحفظ الجرد'); return; }
+    loadRecon();
+  });
+}
+
+/* ============ سجل التعديلات ============
+   مين عدّل إيه وامتى — اسم الشخص الحقيقي من التوكن، مش «الإدارة». */
+function loadAudit() {
+  S.audit = null; render();
+  call('acctAudit', { month: S.month, branch: '', by: S.auditBy || '', act: S.auditAct || '',
+                      from: S.auditFrom || '', to: S.auditTo || '' }, function (r) {
+    S.audit = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (S.screen === 'audit') render();
+  });
+}
+function viewAudit() {
+  var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
+    '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
+    '<span class="pill">' + esc(S.branch || '') + '</span></div>';
+  var d = S.audit;
+  if (!d) return shell(body + '<div class="spin"></div>');
+  if (d.ok === false) return shell(body + '<div class="empty">مش قادر أجيب سجل التعديلات<br>' + esc(d.error || '') + '</div>');
+  var rows = d.rows || [];
+  var ppl = (d.people || []).map(function (x) {
+    return '<option value="' + esc(x.name) + '"' + (S.auditBy === x.name ? ' selected' : '') + '>' + esc(x.name) + ' (' + fmt(x.count) + ')</option>';
+  }).join('');
+  var acts = (d.acts || []).map(function (x) {
+    return '<option value="' + esc(x.name) + '"' + (S.auditAct === x.name ? ' selected' : '') + '>' + esc(x.name) + ' (' + fmt(x.count) + ')</option>';
+  }).join('');
+  var h = body +
+    '<div class="sec"><div class="card">' +
+      '<div class="two"><div class="field"><label>الشخص</label><select class="inp" onchange="S.auditBy=this.value;loadAudit()">' +
+        '<option value="">كل الناس</option>' + ppl + '</select></div>' +
+      '<div class="field"><label>نوع العملية</label><select class="inp" onchange="S.auditAct=this.value;loadAudit()">' +
+        '<option value="">كل العمليات</option>' + acts + '</select></div></div>' +
+      '<div class="two"><div class="field"><label>من تاريخ</label><input type="date" class="inp" value="' + esc(S.auditFrom || '') + '" onchange="S.auditFrom=this.value;loadAudit()"></div>' +
+      '<div class="field"><label>لحد تاريخ</label><input type="date" class="inp" value="' + esc(S.auditTo || '') + '" onchange="S.auditTo=this.value;loadAudit()"></div></div>' +
+      ((S.auditBy || S.auditAct || S.auditFrom || S.auditTo)
+        ? '<button class="ghost" onclick="S.auditBy=\'\';S.auditAct=\'\';S.auditFrom=\'\';S.auditTo=\'\';loadAudit()">شيل الفلاتر</button>' : '') +
+    '</div></div>' +
+    '<div class="sec"><h2>التعديلات <span class="more">' + fmt(d.count || 0) + '</span></h2><div class="card">' +
+    (rows.length ? rows.map(function (r) {
+      var hm = String(r.at || '').slice(11, 16);
+      return '<div class="row"><div style="flex:1;min-width:0"><div class="nm">' + esc(r.action || '—') + '</div>' +
+        '<div class="sub">' + esc(dateAr(r.day)) + (hm ? ' · ' + esc(hm) : '') +
+          ' · ' + esc(r.by || '—') + (r.branch ? ' · ' + esc(r.branch) : '') + '</div>' +
+        (r.note ? '<div class="tiny" dir="auto">' + esc(r.note) + '</div>' : '') + '</div></div>';
+    }).join('')
+      : '<div class="empty">مفيش عمليات مسجلة في الفترة دي</div>') +
+    '<p class="tiny">كل عملية بتتسجل باسم الشخص اللي عملها من التوكن بتاعه — مش «الإدارة». العمليات القديمة اللي اتسجلت قبل التحديث ده مكتوب عليها «الإدارة» ومش بتتغير.</p>' +
+    '</div></div>';
+  return shell(h);
+}
+
 function viewLog() {
   var d = S.log;
   var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
@@ -3094,16 +3280,18 @@ function viewPayroll() {
       '<div class="big">' + money(S.sal.totalDue) + '<span>ج.م</span></div>' +
       '<div class="sub">' + fmt(S.sal.count) + ' موظف · سلف ' + fmt(S.sal.totalAdvance) + ' · جزاء ' + fmt(S.sal.totalDeduction) + '</div></div>' +
     '<div class="sec"><h2>المرتب والسلف والجزاء</h2><div class="card"><div class="tblwrap"><table class="tbl">' +
-      '<tr><th>الاسم</th><th>المرتب</th><th>السلف</th><th>جزاء (أيام)</th><th>جزاء (ج.م)</th><th>المستحق</th></tr>' +
+      '<tr><th>الاسم</th><th>المرتب</th><th>خصم السلف</th><th>جزاء (أيام)</th><th>جزاء (ج.م)</th><th>المستحق</th><th>الباقي بعد الخصم</th></tr>' +
       rows.map(function (r) {
         return '<tr><td class="n">' + esc(r.name) + (r.branch ? ' <span class="tiny">' + esc(r.branch) + '</span>' : '') + '</td>' +
           '<td>' + (r.salary == null ? '—' : fmt(r.salary)) + '</td>' +
-          '<td class="' + (num(r.advance) ? 'amt red' : '') + '">' + fmt(r.advance) + '</td>' +
+          '<td class="' + (num(r.advance) ? 'amt red' : '') + '">' + fmt(r.advance) +
+            (num(r.advInst) ? '<div class="tiny" style="font-weight:400">قسط الشهر ' + fmt(r.advInst) + '</div>' : '') + '</td>' +
           '<td>' + (num(r.days) ? fmt(r.days) : '—') + '</td>' +
           '<td>' + (r.dedMoney == null ? '—' : fmt(r.dedMoney)) + '</td>' +
-          '<td class="n ' + (num(r.due) < 0 ? 'amt red' : '') + '">' + (r.due == null ? '—' : fmt(r.due)) + '</td></tr>';
+          '<td class="n ' + (num(r.due) < 0 ? 'amt red' : '') + '">' + (r.due == null ? '—' : fmt(r.due)) + '</td>' +
+          '<td>' + (num(r.advRemain) ? fmt(r.advRemain) : '—') + '</td></tr>';
       }).join('') +
-      '<tr class="tot"><td>الإجمالي</td><td>' + fmt(S.sal.totalSalary) + '</td><td>' + fmt(S.sal.totalAdvance) + '</td><td></td><td>' + fmt(S.sal.totalDeduction) + '</td><td>' + fmt(S.sal.totalDue) + '</td></tr>' +
+      '<tr class="tot"><td>الإجمالي</td><td>' + fmt(S.sal.totalSalary) + '</td><td>' + fmt(S.sal.totalAdvance) + '</td><td></td><td>' + fmt(S.sal.totalDeduction) + '</td><td>' + fmt(S.sal.totalDue) + '</td><td></td></tr>' +
     '</table></div></div></div>' +
     '<p class="tiny">الأسماء والمرتبات والسلف والجزاءات كلها مكتوبة هنا في «الأساسيات» — مفيش أي قراءة من برنامج تاني. ' +
       'المستحق = المرتب − السلف − (أيام الجزاء × المرتب ÷ ٣٠)، بنفس حساب شاشة الموظف هناك. ' +
@@ -4418,6 +4606,8 @@ function loadForScreen() {
   else if (k === 'profit') loadProfit();
   else if (k === 'report') { loadReport(); }
   else if (k === 'log') loadLog();
+  else if (k === 'recon') loadRecon();
+  else if (k === 'audit') loadAudit();
   else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); acctOpenState(); }
   else if (k === 'setup') loadBasics();
 }
@@ -4573,6 +4763,8 @@ function render() {
     : S.screen === 'profit' ? viewProfit()
     : S.screen === 'report' ? viewReport()
     : S.screen === 'log' ? viewLog()
+    : S.screen === 'recon' ? viewRecon()
+    : S.screen === 'audit' ? viewAudit()
     : S.screen === 'setup' ? viewSetup()
     : S.screen === 'users' ? viewUsers()
     : viewSettings();
@@ -5658,6 +5850,9 @@ function accPaint() {
 }
 
 function bindExtra() {
+  document.querySelectorAll('[data-inst]').forEach(function (b) {
+    b.onclick = function () { openInstForm(this.getAttribute('data-inst')); };
+  });
   document.querySelectorAll('[data-uedit]').forEach(function (b) {
     b.onclick = function () { userEdit(this.getAttribute('data-uedit')); };
   });
