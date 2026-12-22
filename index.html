@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 73;
+var APP_VER = 74;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1506-73';
+var BUILD_ID = 'b-2026-12-22-1510-74';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -727,13 +727,27 @@ function updOff() {
 var BUSY_N = 0, BUSY_EL = null, LAST_CLICK = null;
 (function () {
   try {
-    document.addEventListener('click', function (e) {
-      var t = e.target;
-      while (t && t !== document.body && t.tagName !== 'BUTTON' && t.tagName !== 'A') t = t.parentNode;
-      if (t && t.tagName === 'BUTTON') {
-        LAST_CLICK = t;
-        setTimeout(function () { if (!BUSY_EL) LAST_CLICK = null; }, 800);
+    var pick = function (el) {
+      var t = el;
+      while (t && t !== document.body) {
+        if (t.tagName === 'BUTTON' || t.tagName === 'A') return t;
+        if (t.getAttribute && t.getAttribute('onclick')) return t;
+        t = t.parentNode;
       }
+      return null;
+    };
+    var mark = function (el) {
+      var t = pick(el);
+      if (!t) return;
+      LAST_CLICK = t;
+      setTimeout(function () { if (!BUSY_EL) LAST_CLICK = null; }, 3000);
+    };
+    /* أي دوسة على زرار أو لينك أو أي عنصر عليه onclick */
+    document.addEventListener('click', function (e) { mark(e.target); }, true);
+    /* أي تغيير في اختيار/خانة بيبعت للسيرفر (onchange) — الشريط فوق بيفضل يبان */
+    document.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t && t.getAttribute && t.getAttribute('onchange')) mark(t);
     }, true);
   } catch (e) {}
 })();
@@ -771,7 +785,10 @@ function btnDone(el) {
 function busyStart() {
   BUSY_N++;
   loadbar(true);
-  if (!BUSY_EL && LAST_CLICK) { BUSY_EL = LAST_CLICK; btnBusy(BUSY_EL); }
+  if (!BUSY_EL && LAST_CLICK && (LAST_CLICK.tagName === 'BUTTON' || LAST_CLICK.tagName === 'A')) {
+    BUSY_EL = LAST_CLICK;
+    btnBusy(BUSY_EL);
+  }
 }
 function busyEnd() {
   BUSY_N = Math.max(0, BUSY_N - 1);
