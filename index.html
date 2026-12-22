@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 70;
+var APP_VER = 71;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1452-70';
+var BUILD_ID = 'b-2026-12-22-1500-71';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -528,7 +528,7 @@ function showUpdatedToast() {
       'background:#12351f;border:1px solid #2f7d4f;color:#b9f0c9;padding:10px 18px;border-radius:999px;' +
       'font-size:13px;font-weight:800;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.45);' +
       'max-width:90vw;text-align:center';
-    d.textContent = 'تم التحديث للنسخة الجديدة';
+    d.textContent = 'تم التحديث للنسخة ' + (typeof APP_VER !== 'undefined' ? APP_VER : '');
     document.body.appendChild(d);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 4500);
   } catch (e) {}
@@ -567,7 +567,36 @@ function updUrl(n) {
   }
   return base + '?b=' + Date.now() + '&r=' + n;
 }
+/* بنحفظ مكانه قبل التحديث (الفرع + الشاشة + الشهر + اليوم) ونرجّعه بعد إعادة التحميل،
+   فالتحديث ما يرجّعوش لأول الشاشة ولا يضيّع اليوم اللي هو فيه. */
+function updSavePlace() {
+  try {
+    sessionStorage.setItem('acc_upd_place', JSON.stringify({
+      branch: (S && S.branch) || '', screen: (S && S.screen) || '',
+      month: (S && S.month) || '', date: (S && S.date) || ''
+    }));
+  } catch (e) {}
+}
+function updRestorePlace() {
+  var raw = '';
+  try { raw = sessionStorage.getItem('acc_upd_place') || ''; } catch (e0) { return false; }
+  if (!raw) return false;
+  var p = null;
+  try { p = JSON.parse(raw); } catch (e1) { p = null; }
+  try { sessionStorage.removeItem('acc_upd_place'); } catch (e2) {}
+  if (!p) return false;
+  try {
+    if (p.branch && BRANCHES.indexOf(p.branch) >= 0) S.branch = p.branch;
+    if (p.month && /^\d{4}-\d{2}$/.test(p.month)) S.month = p.month;
+    if (p.date && /^\d{4}-\d{2}-\d{2}$/.test(p.date)) S.date = p.date;
+    if (p.screen) {
+      for (var i = 0; i < TABS.length; i++) if (TABS[i].k === p.screen) { S.screen = p.screen; break; }
+    }
+    return true;
+  } catch (e3) { return false; }
+}
 function hardReload() {
+  updSavePlace();
   var n = 0;
   try { n = Number(sessionStorage.getItem('acc_upd_r') || 0); } catch (e0) {}
   n = n + 1;
@@ -6471,7 +6500,8 @@ function bootTokenReady(r) {
   try { localStorage.setItem(KEY, r.adm); } catch (e2) {}
   S.loginStep = 0;
   S.bal = undefined;
-  if (S.screen === 'login') S.screen = homeTab() || 'nohome';
+  updRestorePlace();
+  if (S.screen === 'login' || !S.screen) S.screen = homeTab() || 'nohome';
   render();
   if (S.branch) loadForScreen();
   return true;
