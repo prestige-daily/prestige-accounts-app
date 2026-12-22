@@ -4,16 +4,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<script>
-/* كسر الكاش: أي فتح من غير رقم نسخة بياخد نسخة جديدة من الملف */
-(function () {
-  var B = '359';
-  try {
-    if (/[?&]v=/.test(location.search) || /[?&]mock=1/.test(location.search)) return;
-    location.replace(location.pathname + '?v=' + B + (location.hash || ''));
-  } catch (e) {}
-})();
-</script>
+<!-- اتشال كاسر الكاش القديم اللي كان بيحوّل أي رابط لـ?v=359 الثابتة،
+     فكان بيرجّع النسخة القديمة من الكاش مهما دُست تحديث.
+     التحديث بقى في hardReload + build.txt + سيرفس وركر network-first. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
@@ -422,10 +415,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 60;
+var APP_VER = 61;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1355-60';
+var BUILD_ID = 'b-2026-12-22-1359-61';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
