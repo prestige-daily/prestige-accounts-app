@@ -422,10 +422,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 58;
+var APP_VER = 59;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1334-58';
+var BUILD_ID = 'b-2026-12-22-1346-59';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1181,25 +1181,33 @@ function mdEditSplit(date) {
   mdEdit(date);
   if (S.mdForm) { S.mdForm.split = true; render(); }
 }
-function revGapStrip(rows) {
-  var bad = (rows || []).filter(function (x) { return dayGap(x) !== 0; });
-  if (!bad.length) return '';
-  var tot = 0;
-  bad.forEach(function (x) { tot += dayGap(x); });
-  var up = Math.round(tot * 100) / 100;
+function revGapStrip(rows, gapTotal) {
+  /* فرق اليوم بييجي من السيرفر بنفس معادلة ميزان الفرع:
+     إجمالي اليوم - اللي نزل محافظ فعلاً (من دفتر المحافظ) - مصروفات اتصرفت من إيراد اليوم.
+     مفيش حساب تاني هنا، فالرقم عمره ما يختلف عن فرق الميزان فوق. */
+  var list = (rows || []).map(function (x) {
+    return { date: x.date, total: num(x.total), revExp: num(x.revExp),
+             gap: (typeof x.gap === 'number') ? x.gap : dayGap(x) };
+  }).filter(function (x) { return Math.abs(x.gap) > 0.009; });
+  if (!list.length) return '';
+  var tot = (typeof gapTotal === 'number') ? gapTotal
+          : list.reduce(function (sm, x) { return sm + x.gap; }, 0);
+  tot = Math.round(tot * 100) / 100;
+  var up = Math.abs(tot);
   return '<div class="sec"><div class="card" style="border-color:#b4552d">' +
     '<div class="nm" style="color:#e08a5f">ميزان الشهر مش متوازن</div>' +
-    '<div class="sub">' + fmt(bad.length) + ' يوم فيهم مبلغ لسه ما نزلش محافظ — إجمالي الفرق ' +
-      money(up) + ' ج.م. الأيام محفوظة زي ما هي؛ اللي فاضل إن التوزيع يتكمّل عشان الميزان يتوازن.</div>' +
-    bad.slice(0, 12).map(function (x) {
-      var g = dayGap(x);
+    '<div class="sub">' + fmt(list.length) + ' يوم فيهم مبلغ لسه ما نزلش محافظ — إجمالي الفرق ' +
+      money(up) + ' ج.م' + (tot < 0 ? ' (توزيع زيادة)' : '') + '. نفس رقم فرق الميزان فوق بالظبط، من نفس المصدر.' +
+      ' الأيام محفوظة زي ما هي؛ اللي فاضل إن التوزيع يتكمّل عشان الميزان يتوازن.</div>' +
+    list.slice(0, 12).map(function (x) {
+      var g = x.gap;
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) + '</div>' +
         '<div class="sub">' + (g > 0 ? 'ناقص توزيع ' : 'زيادة توزيع ') + money(Math.abs(g)) +
           ' من إجمالي ' + money(x.total) +
           (num(x.revExp) ? ' بعد خصم ' + money(x.revExp) + ' اتصرفوا من إيراد اليوم' : '') + '</div></div>' +
         '<button class="ghost" onclick="mdEditSplit(\'' + esc(x.date) + '\')" style="padding:5px 12px;border-radius:999px;border-color:#d4af37;color:#d4af37">كمّل التوزيع</button></div>';
     }).join('') +
-    '<p class="tiny">الفرق هنا = إجمالي اليوم − اللي نزل محافظ − مصروفات اتصرقت من إيراد اليوم. نفس رقم ميزان الفرع فوق.</p>' +
+    '<p class="tiny">الفرق هنا = إجمالي اليوم - اللي نزل محافظ فعلاً - مصروفات اتصرقت من إيراد اليوم. نفس رقم ميزان الفرع فوق.</p>' +
   '</div></div>';
 }
 
@@ -1232,12 +1240,12 @@ function viewRev() {
       kpi('أفلام حماية', money(t.mfilms)) +
       kpi('عدد السيارات', '<span dir="ltr">' + fmt(t.cars) + '</span>') +
     '</div></div></div>';
-  if (d && d.rows) body += revGapStrip(d.rows);
+  if (d && d.rows) body += revGapStrip(d.rows, d.gapTotal);
   body += '<div class="sec"><h2>أيام الشهر</h2><div class="card">' +
     '<p class="tiny" style="margin-bottom:8px">كل الأرقام هنا بتتكتب بالإيد.</p>' +
     (!d ? '<div class="spin"></div>' : (d.rows && d.rows.length) ? d.rows.map(function (x) {
       var man = String(x.src) === 'manual';
-      var gap = dayGap(x);
+      var gap = (typeof x.gap === 'number') ? x.gap : dayGap(x);
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) +
         ' <span class="pill">إيد</span>' +
         (gap !== 0 ? ' <span class="pill" style="border-color:#b4552d;color:#e08a5f">' +
