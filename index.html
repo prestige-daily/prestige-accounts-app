@@ -421,7 +421,7 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 54;
+var APP_VER = 55;
 var VERCHK_KEY = 'acc_verchk';
 function showUpdateBar(v) {
   if (document.getElementById('updbar')) return;
@@ -879,6 +879,7 @@ function mdOpen() {
   if (fe && fe.scrollIntoView) { try { fe.scrollIntoView({ block: 'start' }); } catch (e) {} }
 }
 function mdCalc() {
+  mdSync();
   var t = mdTotalNow();
   var el = document.getElementById('md_total');
   if (el) el.innerHTML = money(t);
@@ -893,8 +894,26 @@ function mdCalc() {
     d.className = 'tiny' + (diff === 0 ? '' : ' red');
   }
 }
+/* اللي المستخدم كتبه في الفورم بيتحفظ في الحالة قبل أي إعادة رسم.
+   من غير كده أي زرار بيعيد الرسم (زي فتح/قفل التوزيع) بيمسح اللي اتكتب. */
+function mdSync() {
+  var f = S.mdForm;
+  if (!f) return;
+  var map = { md_cars: 'cars', md_ops: 'ops', md_acc: 'acc', md_other: 'other',
+              md_red: 'red', md_pd: 'pd', md_xy: 'xy', md_films: 'films', md_date: 'date' };
+  Object.keys(map).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) f[map[id]] = el.value;
+  });
+  WALLETS.forEach(function (w) {
+    var fid = wFieldOf(w.k);
+    var el = document.getElementById('md_w_' + fid);
+    if (el) f[fid] = el.value;
+  });
+}
 function mdSplitToggle() {
   if (!S.mdForm) return;
+  mdSync();
   S.mdForm.split = !S.mdForm.split;
   render();
 }
@@ -1372,19 +1391,21 @@ function viewAdvances() {
     '<p class="tiny">سلفة الكاش جوه صافي كاش اليوم أصلاً (صافي الكاش بيتحسب بعد السلف) — مش بتتسجل مرتين في الخزينة. أي سلفة على محفظة تانية بتنزل منصرف في دفترها.</p>' +
   '</div></div>';
 
-  var wl = a.byWorker || [];
-  h += '<div class="sec"><h2>إجمالي السلف على كل موظف <span class="more">' + wl.length + '</span></h2><div class="card">' +
+  var wl = a.outstanding || [];
+  var totDue = wl.reduce(function (sm, x) { return sm + num(x.due); }, 0);
+  h += '<div class="sec"><h2>الباقي على كل موظف <span class="more">' + wl.length + '</span></h2><div class="card">' +
     (wl.length ? '<div class="tblwrap"><table class="tbl">' +
-      '<tr><th>الموظف</th><th>السلف</th><th>عدد</th><th>آخر سلفة</th></tr>' +
+      '<tr><th>الموظف</th><th>السلف</th><th>المسدد من المرتب</th><th>الباقي</th><th></th></tr>' +
       wl.map(function (x) {
         return '<tr><td class="n">' + esc(x.name) + '</td>' +
-          '<td class="amt red">' + money(x.total) + '</td>' +
-          '<td>' + fmt(x.count) + '</td>' +
-          '<td>' + esc(dateAr(x.last)) + '</td></tr>';
+          '<td class="amt">' + money(x.advances) + '</td>' +
+          '<td class="amt">' + money(x.settled) + '</td>' +
+          '<td class="amt red">' + money(x.due) + '</td>' +
+          '<td>' + (num(x.due) > 0 ? '<button class="editbtn" data-advset="' + esc(x.name) + '" style="color:#d4af37">سداد من المرتب</button>' : '<span class="dim">مسدد</span>') + '</td></tr>';
       }).join('') +
-      '<tr class="tot"><td>الإجمالي</td><td>' + money(a.total) + '</td><td>' + fmt(a.count) + '</td><td></td></tr>' +
-    '</table></div>' : '<div class="empty">مفيش سلف الشهر ده</div>') +
-    '<p class="tiny">الرقم ده سلف الشهر المعروض لكل موظف. الأسماء والمرتبات والسلف كلها بتتكتب هنا بالإيد في «الأساسيات». السلف بتتخصم من مرتبه آخر الشهر (المستحق = المرتب − السلف − جزاء الأيام).</p>' +
+      '<tr class="tot"><td>الإجمالي</td><td>' + money(a.total) + '</td><td></td><td>' + money(totDue) + '</td><td></td></tr>' +
+    '</table></div>' : '<div class="empty">مفيش سلف على حد</div>') +
+    '<p class="tiny">السلفة بترجع من المرتب مش كاش: «سداد من المرتب» بيقلّل الباقي وبيتخصم من مرتب الموظف في الشهر اللي تختاره، ومفيش أي حركة في أي محفظة. الأرقام هنا كل الفترات مش الشهر المعروض بس. الأسماء والمرتبات والسلف كلها بتتكتب هنا بالإيد في «الأساسيات». السلف بتتخصم من مرتبه آخر الشهر (المستحق = المرتب − السلف − جزاء الأيام).</p>' +
   '</div></div>';
 
   h += '<div class="sec"><h2>الحركات <span class="more">' + rows.length + '</span></h2><div class="card">' +
@@ -1402,10 +1423,31 @@ function viewAdvances() {
         '<div class="amt red">' + money(x.amount) + '</div></div>';
     }).join('') : '<div class="empty">لسه مفيش سلف الشهر ده</div>') + '</div></div>';
 
+  if (S.advSettle) h = topInsert(h, viewAdvSettleForm());
   if (S.editForm && S.editForm.tab === 'adv') h += viewEditCard();
   if (cartCount('advCart')) h = topInsert(h, cartBoxHtml('advCart', 'acctAdvanceAdd'));
   if (S.advForm) h = topInsert(h, viewAdvForm());
   return shell(h);
+}
+
+function viewAdvSettleForm() {
+  var f = S.advSettle || {};
+  var names = ((S.adv && S.adv.outstanding) || []).filter(function (x) { return num(x.due) > 0; })
+    .map(function (x) { return x.name; });
+  if (!names.length) names = (S.advPeople || []).slice();
+  if (f.worker && names.indexOf(f.worker) < 0) names.unshift(f.worker);
+  var ppl = names.map(function (n) {
+    return '<option value="' + esc(n) + '"' + (f.worker === n ? ' selected' : '') + '>' + esc(n) + '</option>';
+  }).join('');
+  return '<div class="sec"><h2>سداد سلفة من المرتب</h2><div class="card">' +
+    '<div class="field"><label>الموظف</label><select class="inp" id="as_worker">' + ppl + '</select></div>' +
+    '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="as_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
+    '<div class="field"><label>شهر المرتب</label><input class="inp" id="as_month" type="month" value="' + esc(f.month || S.month) + '"></div></div>' +
+    '<div class="field"><label>ملاحظة</label><input class="inp" id="as_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
+    '<button class="primary" id="as_save">حفظ السداد</button>' +
+    '<button class="ghost" id="as_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
+    '<p class="tiny">السداد مش حركة كاش: بيقلّل الباقي على الموظف وبيتخصم من مرتبه في الشهر اللي تختاره.</p>' +
+  '</div></div>';
 }
 
 function viewAdvForm() {
@@ -4509,6 +4551,30 @@ function bind() {
       if (el) el.value = this.getAttribute('data-fcat');
     };
   });
+  document.querySelectorAll('[data-advset]').forEach(function (b) {
+    b.onclick = function () {
+      var w = String(this.getAttribute('data-advset'));
+      S.advSettle = { worker: w, amount: '', month: S.month, note: '' };
+      render();
+    };
+  });
+  var asc = document.getElementById('as_cancel');
+  if (asc) asc.onclick = function () { S.advSettle = null; render(); };
+  var asv = document.getElementById('as_save');
+  if (asv) asv.onclick = function () {
+    var w = document.getElementById('as_worker'), a = document.getElementById('as_amount'),
+        m = document.getElementById('as_month'), n = document.getElementById('as_note');
+    var payload = { worker: w ? w.value : '', amount: a ? a.value : '', month: m ? m.value : S.month,
+                    note: n ? n.value : '', date: (m && m.value ? m.value + '-01' : S.date), branch: S.branch };
+    if (!payload.worker) { toast('اختار الموظف'); return; }
+    if (!(num(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
+    asv.disabled = true;
+    call('acctAdvSettle', payload, function (r) {
+      asv.disabled = false;
+      if (r && r.ok) { S.advSettle = null; toast('اتسجل السداد ✓ الباقي ' + fmt(r.due)); loadAdvances(); return; }
+      toast(r && r.error === 'amount' ? 'المبلغ غلط' : r && r.error === 'worker' ? 'اختار الموظف' : 'مش اتحفظ');
+    });
+  };
   var ad = document.getElementById('addDed');
   if (ad) ad.onclick = function () {
     S.dedForm = { worker: (S.dedPeople && S.dedPeople[0]) || '', date: S.date, days: '1' }; render();
