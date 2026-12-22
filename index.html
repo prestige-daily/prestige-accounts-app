@@ -422,13 +422,28 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 57;
+var APP_VER = 58;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-22-1333-57';
+var BUILD_ID = 'b-2026-12-22-1334-58';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
+/* «متغيّر»: أي خانة اتكتب فيها حاجة ولسه ما اتحفظتش. طالما فيه كتابة حديثة
+   مفيش أي إعادة تحميل تلقائية — الشريط بس. */
+var DIRTY_AT = 0;
+var DIRTY_WINDOW = 10 * 60 * 1000;
+(function () {
+  var mark = function (e) {
+    var t = e && e.target;
+    if (!t) return;
+    var tag = String(t.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') DIRTY_AT = Date.now();
+  };
+  document.addEventListener('input', mark, true);
+  document.addEventListener('change', mark, true);
+})();
+function isDirty() { return DIRTY_AT > 0 && (Date.now() - DIRTY_AT) < DIRTY_WINDOW; }
 
 function showBuildBar(remote) {
   if (document.getElementById('updbar')) return;
@@ -479,6 +494,7 @@ function checkBuild(force) {
           var ae = document.activeElement;
           if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) busy = true;
           if (S && (S.mdForm || S.expForm || S.purForm || S.advForm || S.dedForm || S.rentForm || S.matForm || S.advSettle)) busy = true;
+          if (isDirty()) busy = true;
         } catch (e2) {}
         var n = 0;
         try { n = Number(sessionStorage.getItem('acc_upd_n') || 0); } catch (e3) {}
@@ -609,7 +625,8 @@ function cput(key, r) {
     }
   } catch (e) {}
 }
-function cacheClear() { try { ckeys().forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
+function cacheClear() {
+  DIRTY_AT = 0; try { ckeys().forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
 function updOn() { UPDN++; var e = document.getElementById('updmark'); if (e) e.style.display = 'inline'; }
 function updOff() {
   UPDN = Math.max(0, UPDN - 1);
