@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 75;
+var APP_VER = 76;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-23-0145-75';
+var BUILD_ID = 'b-2026-12-23-0205-76';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3280,21 +3280,31 @@ function viewPayroll() {
       '<div class="big">' + money(S.sal.totalDue) + '<span>ج.م</span></div>' +
       '<div class="sub">' + fmt(S.sal.count) + ' موظف · سلف ' + fmt(S.sal.totalAdvance) + ' · جزاء ' + fmt(S.sal.totalDeduction) + '</div></div>' +
     '<div class="sec"><h2>المرتب والسلف والجزاء</h2><div class="card"><div class="tblwrap"><table class="tbl">' +
-      '<tr><th>الاسم</th><th>المرتب</th><th>خصم السلف</th><th>جزاء (أيام)</th><th>جزاء (ج.م)</th><th>المستحق</th><th>الباقي بعد الخصم</th></tr>' +
-      rows.map(function (r) {
+      '<tr><th>الاسم</th><th>أيام العمل</th><th>المستحق</th><th>المرتب</th><th>قيمة اليوم</th><th>المستحق قبل الخصم</th><th>خصم السلف</th><th>جزاء</th><th>الباقي بعد الخصم</th></tr>' +
+      rows.map(function (r, ri) {
         return '<tr><td class="n">' + esc(r.name) + (r.branch ? ' <span class="tiny">' + esc(r.branch) + '</span>' : '') + '</td>' +
+          '<td><input class="inp wdin" data-wd="' + ri + '" inputmode="decimal" value="' +
+            (r.workDays == null ? '30' : fmt(r.workDays)) + '" style="width:66px;padding:5px 6px;text-align:center;font-size:13px"></td>' +
+          '<td class="n ' + (num(r.due) < 0 ? 'amt red' : '') + '">' + (r.due == null ? '—' : fmt(r.due)) + '</td>' +
           '<td>' + (r.salary == null ? '—' : fmt(r.salary)) + '</td>' +
+          '<td>' + (r.dayRate == null ? '—' : fmt(r.dayRate)) + '</td>' +
+          '<td class="n">' + (r.base == null ? '—' : fmt(r.base)) + '</td>' +
           '<td class="' + (num(r.advance) ? 'amt red' : '') + '">' + fmt(r.advance) +
             (num(r.advInst) ? '<div class="tiny" style="font-weight:400">قسط الشهر ' + fmt(r.advInst) + '</div>' : '') + '</td>' +
-          '<td>' + (num(r.days) ? fmt(r.days) : '—') + '</td>' +
-          '<td>' + (r.dedMoney == null ? '—' : fmt(r.dedMoney)) + '</td>' +
-          '<td class="n ' + (num(r.due) < 0 ? 'amt red' : '') + '">' + (r.due == null ? '—' : fmt(r.due)) + '</td>' +
+          '<td>' + (r.dedMoney == null ? '—' : fmt(r.dedMoney)) +
+            (num(r.days) ? '<div class="tiny" style="font-weight:400">' + fmt(r.days) + ' يوم</div>' : '') + '</td>' +
           '<td>' + (num(r.advRemain) ? fmt(r.advRemain) : '—') + '</td></tr>';
       }).join('') +
-      '<tr class="tot"><td>الإجمالي</td><td>' + fmt(S.sal.totalSalary) + '</td><td>' + fmt(S.sal.totalAdvance) + '</td><td></td><td>' + fmt(S.sal.totalDeduction) + '</td><td>' + fmt(S.sal.totalDue) + '</td><td></td></tr>' +
-    '</table></div></div></div>' +
+      '<tr class="tot"><td>الإجمالي</td><td></td><td>' + fmt(S.sal.totalDue) + '</td>' +
+        '<td>' + fmt(S.sal.totalSalary) + '</td><td></td>' +
+        '<td>' + fmt(S.sal.totalBase == null ? S.sal.totalSalary : S.sal.totalBase) + '</td>' +
+        '<td>' + fmt(S.sal.totalAdvance) + '</td><td>' + fmt(S.sal.totalDeduction) + '</td><td></td></tr>' +
+    '</table></div>' +
+    '<button class="ghost" onclick="saveWorkDays()" style="margin-top:10px">حفظ أيام العمل</button>' +
+    '</div></div>' +
     '<p class="tiny">الأسماء والمرتبات والسلف والجزاءات كلها مكتوبة هنا في «الأساسيات» — مفيش أي قراءة من برنامج تاني. ' +
-      'المستحق = المرتب − السلف − (أيام الجزاء × المرتب ÷ ٣٠)، بنفس حساب شاشة الموظف هناك. ' +
+      'الحساب: المرتب ÷ ٣٠ = قيمة اليوم، × أيام العمل = المستحق قبل الخصم، − السلف (أو قسط الشهر) − الجزاء (أيام الجزاء × قيمة اليوم) = المستحق. ' +
+      'أيام العمل افتراضيها ٣٠ (المرتب كامل) — لو الموظف اشتغل أيام أقل، اكتبها في خانته ودوس «حفظ أيام العمل». ' +
       'الفرع بيتحدد من قايمة موظفي البرنامج' +
       (num(S.sal.noBranch) ? '، وفي <span dir="ltr">' + fmt(S.sal.noBranch) + '</span> موظف من غير فرع — دول بيظهروا في «كل الفروع» بس' : '') +
       (num(S.sal.noSalary) ? '، وفي <span dir="ltr">' + fmt(S.sal.noSalary) + '</span> من غير مرتب متسجل' : '') + '.</p>';
@@ -3339,6 +3349,22 @@ function viewEmpForm() {
   '</div></div>';
 }
 
+function saveWorkDays() {
+  var rows = (S.sal && S.sal.rows) || [], items = [], i;
+  for (i = 0; i < rows.length; i++) {
+    var el = document.querySelector('[data-wd="' + i + '"]');
+    if (!el) continue;
+    var v = String(el.value || '').trim();
+    if (v === '') continue;
+    items.push({ worker: rows[i].name, days: v });
+  }
+  if (!items.length) { toast('مفيش أيام تتكتب'); return; }
+  call('acctWorkDaysSave', { month: S.month, branch: S.branch, items: items }, function (r) {
+    if (!r || !r.ok) { toast('مش قادر أحفظ أيام العمل'); return; }
+    toast('اتحفظت أيام العمل');
+    loadPayroll();
+  });
+}
 function loadPayroll() {
   S.logRecent = null; loadLogRecent();
   S.sal = null; render();
