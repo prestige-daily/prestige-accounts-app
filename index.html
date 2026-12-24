@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 91;
+var APP_VER = 92;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-2012-91';
+var BUILD_ID = 'b-2026-12-24-2032-92';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1375,7 +1375,7 @@ function manualDayCard(dr) {
         }).join('') + '</div></div>';
     })() +
     '<button class="ghost" onclick="mdSplitToggle()" style="width:100%;margin-top:10px">' +
-      (f.split ? '− توزيع على المحافظ' : '+ توزيع جزء من الإيراد على المحافظ (اختياري)') + '</button>' +
+      (f.split ? '− توزيع على قنوات الدفع' : '+ توزيع على قنوات الدفع (اختياري)') + '</button>' +
     (f.split ? splitBox : '<p class="tiny">من غير توزيع: مفيش مبلغ بينزل محفظة. ولو وزّعت جزء بس، الجزء ده هو اللي ينزل محافظ والباقي يفضل من غير محفظة (مثلاً جزء اتصرف مصروفات). ميزان الفرع هيوريك الفرق.</p>') +
     '<button class="primary" onclick="mdSave()" style="margin-top:10px">حفظ أرقام اليوم</button>' +
     '<button class="ghost" onclick="S.mdForm=null;render()" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -1638,7 +1638,8 @@ function mdEdit(date) {
   if (!one) return;
   var f = { date: one.date, origDate: one.date, cars: one.cars, ops: one.ops, acc: one.acc, other: one.other, split: false };
   WALLETS.forEach(function (w) { f[wFieldOf(w.k)] = (one[wFieldOf(w.k)] == null ? '' : one[wFieldOf(w.k)]); });
-  f.split = WALLETS.some(function (w) { var v = one[wFieldOf(w.k)]; return v != null && v !== ''; });
+  /* قسم التوزيع على المحافظ مقفول افتراضيًا — بيتفتح بالضغط على + */
+  f.split = false;
   S.mdForm = f; render();
 }
 /* تعديل أرقام يوم مسجل: كل رقم بيتعدّل لوحده (acctDayRevEdit) وحركة محفظته بتتزامن معاه */
