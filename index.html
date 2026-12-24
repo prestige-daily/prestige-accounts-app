@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 94;
+var APP_VER = 95;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-2145-94';
+var BUILD_ID = 'b-2026-12-24-2158-95';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1540,7 +1540,7 @@ function revGapStrip(rows, gapTotal) {
 }
 
 function viewRev() {
-  var d = S.rev, f = S.mdForm, pv = S.revCancel;
+  var d = S.rev, f = S.mdForm, pv = S.cancelPrev;
   var body = '<div class="chips">' +
     '<button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
     '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
@@ -1612,14 +1612,14 @@ function viewRev() {
       '<p class="tiny">كل رقم بيتعدّل لوحده، وحركة المحفظة بتتزامن مع الرقم الجديد. الأصل محفوظ في «تعديلات إيراد الأيام» والتعديل بيتسجل في السجل.</p>' +
     '</div></div>';
   }
-  if (pv) {
+  if (S.revCancelDate) {
     body += '<div class="sec"><div class="card" style="border-color:#b4552d">' +
-      '<div class="nm">هيتلغي يوم ' + esc(dateAr(pv.date)) + '</div>' +
-      '<div class="sub">' + (pv.dayrev ? ('أرقام اليوم ' + money(pv.dayrev.total) + ' · ') : '') +
-        fmt(pv.rows || 0) + ' سطر · ' + fmt((pv.wallet && pv.wallet.count) || 0) + ' حركة محفظة</div>' +
-      '<p class="tiny">هيتشال من: أرقام اليوم في «الإيرادات» · دفاتر المحافظ · قائمة الدخل. مفيش رجوع بعد التأكيد.</p>' +
-      '<button class="primary" onclick="revCancelDo()" style="background:#b4552d;color:#fff">أيوه، الغي اليوم</button>' +
-      '<button class="ghost" onclick="S.revCancel=null;render()" style="width:100%;margin-top:8px">رجوع</button></div></div>';
+      '<div class="nm">حذف يوم ' + esc(dateAr(S.revCancelDate)) + '</div>' +
+      '<p class="tiny">اختار نوع الحذف — بعدها بيطلع تأكيد باللي هيتشال بالظبط.</p>' +
+      '<button class="ghost" onclick="revCancelPick(\'rev\')" style="width:100%;border-color:#b4552d;color:#e08a5f">مسح أرقام الإيرادات فقط</button>' +
+      '<button class="ghost" onclick="revCancelPick(\'full\')" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">مسح اليوم بالكامل</button>' +
+      (pv ? pvCard(pv) : '') +
+      '<button class="ghost" onclick="S.revCancelDate=null;S.cancelPrev=null;render()" style="width:100%;margin-top:8px">رجوع</button></div></div>';
   }
   return shell(body);
 }
@@ -1704,17 +1704,12 @@ function revEditSave() {
   });
 }
 function revCancelAsk(date) {
-  call('acctDayPreview', { date: date, branch: S.branch }, function (r) {
-    if (r && r.ok) { S.revCancel = r; render(); return; }
-    toast('مش قادر أجيب اليوم');
-  });
+  S.revCancelDate = date; S.cancelPrev = null; render();
 }
-function revCancelDo() {
-  var pv = S.revCancel; if (!pv) return;
-  call('acctDayCancel', { date: pv.date, branch: pv.branch, confirm: 1 }, function (r) {
-    S.revCancel = null;
-    if (r && r.ok) { toast('اليوم رجع أصفار ✓'); loadRev(); return; }
-    toast('مش اتمسح. جرب تاني');
+function revCancelPick(mode) {
+  call('acctDayPreview', { date: S.revCancelDate, branch: S.branch }, function (r) {
+    if (r && r.ok) { r.mode = (mode === 'full' ? 'full' : 'rev'); S.cancelPrev = r; render(); return; }
+    toast('مش قادر أجيب اليوم');
   });
 }
 
@@ -4033,11 +4028,33 @@ function acctOpenToggle(open) {
     toast('مش اتعمل. جرب تاني');
   });
 }
-function acctCancelPreview() {
+/* كارت التأكيد: بيعدّد بالظبط اللي هيتشال حسب نوع الحذف المختار */
+function pvCard(pv) {
+  var rev = pv.rev || { moves: { count: 0, in: 0, out: 0 } }, full = pv.full || { moves: { count: 0, in: 0, out: 0 }, tabs: [] };
+  var h = '<div style="border:1px solid #b4552d;border-radius:14px;padding:10px;margin-top:10px">' +
+    '<div class="nm">' + (pv.mode === 'full' ? 'مسح اليوم بالكامل' : 'مسح أرقام الإيرادات فقط') +
+    ' — ' + esc(dateAr(pv.date)) + ' · ' + esc(pv.branch) + '</div>';
+  if (pv.mode === 'full') {
+    h += '<div class="sub">• صف اليوم وخاناته الثمانية' + (full.dayrev ? ' · إيراد ' + money(full.dayrev.total) : '') + '</div>';
+    h += '<div class="sub">• دفتر المحافظ — ' + fmt(full.moves.count) + ' حركة (وارد ' + money(full.moves.in) + ' · منصرف ' + money(full.moves.out) + ')</div>';
+    h += (full.tabs && full.tabs.length ? full.tabs.map(function (t) {
+      return '<div class="sub">• ' + esc(t.name) + ' — ' + fmt(t.count) + ' سطر' + (num(t.total) ? ' · ' + money(t.total) : '') + '</div>';
+    }).join('') : '<div class="sub">• مفيش سطور في التابات</div>');
+  } else {
+    h += '<div class="sub">• صف اليوم وخاناته الثمانية' + (rev.dayrev ? ' · إيراد ' + money(rev.dayrev.total) : '') + '</div>';
+    h += '<div class="sub">• حركة توزيع اليوم في دفتر المحافظ — ' + fmt(rev.moves.count) + ' حركة</div>';
+    h += '<div class="sub">• الباقي كله بيفضل: مصروفات · سلف · جزاءات · مشتريات · إيداعات محافظ · باقي التابات</div>';
+  }
+  h += '<p class="tiny">مفيش رجوع بعد التأكيد. الحذف بيتسجل في سجل الإدارة بنوعه.</p>' +
+    '<button class="primary" onclick="acctCancelDo()" style="background:#b4552d;color:#fff">أيوه، امسح</button>' +
+    '<button class="ghost" onclick="acctCancelReset()" style="width:100%;margin-top:8px">رجوع</button></div>';
+  return h;
+}
+function acctCancelPreview(mode) {
   var el = document.getElementById('cdDate');
-  var date = el ? el.value : S.date;
+  var date = (el && el.value) || (S.cancelPrev && S.cancelPrev.date) || S.date;
   call('acctDayPreview', { date: date, branch: S.branch }, function (r) {
-    if (r && r.ok) { S.cancelPrev = r; render(); return; }
+    if (r && r.ok) { r.mode = (mode === 'full' ? 'full' : 'rev'); S.cancelPrev = r; render(); return; }
     toast('مش قادر أجيب اليوم');
   });
 }
@@ -4045,9 +4062,15 @@ function acctCancelReset() { S.cancelPrev = null; render(); }
 function acctCancelDo() {
   var pv = S.cancelPrev;
   if (!pv) return;
-  call('acctDayCancel', { date: pv.date, branch: pv.branch, confirm: 1 }, function (r) {
-    S.cancelPrev = null;
-    if (r && r.ok) { toast('اليوم رجع أصفار ✓'); render(); return; }
+  call('acctDayCancel', { date: pv.date, branch: pv.branch, confirm: 1, mode: pv.mode || 'rev' }, function (r) {
+    var wasFull = pv.mode === 'full';
+    S.cancelPrev = null; S.revCancelDate = null;
+    if (r && r.ok) {
+      toast(wasFull ? 'اليوم اتمسح بالكامل ✓' : 'أرقام إيراد اليوم اتمسحت ✓');
+      if (S.screen === 'rev') loadRev();
+      render();
+      return;
+    }
     toast('مش اتمسح. جرب تاني');
   });
 }
@@ -4219,18 +4242,10 @@ function viewSettings() {
   '</div></div>' +
   '<div class="sec"><h2>إلغاء يوم</h2><div class="card">' +
     '<div class="field"><label>اليوم</label><input type="date" class="inp" id="cdDate" value="' + esc(S.date) + '"></div>' +
-    '<button class="ghost" onclick="acctCancelPreview()" style="width:100%;border-color:#b4552d;color:#e08a5f">إلغاء اليوم — معاينة الأول</button>' +
-    (pv ? ('<div style="border:1px solid #b4552d;border-radius:14px;padding:10px;margin-top:10px">' +
-      '<div class="nm">هيتشال من يوم ' + esc(dateAr(pv.date)) + ' · ' + esc(pv.branch) + '</div>' +
-      (pv.tabs.length ? pv.tabs.map(function (t) {
-        return '<div class="sub">• ' + esc(t.name) + ' — ' + fmt(t.count) + ' سطر' + (num(t.total) ? ' · ' + money(t.total) : '') + '</div>';
-      }).join('') : '<div class="sub">• مفيش سطور في تابات الحسابات</div>') +
-      (num(pv.wallet.count) ? '<div class="sub">• دفتر المحافظ — ' + fmt(pv.wallet.count) + ' حركة (وارد ' + money(pv.wallet.in) + ' · منصرف ' + money(pv.wallet.out) + ')</div>' : '<div class="sub">• مفيش حركات محافظ</div>') +
-      (pv.dayrev ? '<div class="sub">• قائمة الدخل — إيراد اليوم ' + money(pv.dayrev.total) + ' (عمليات ' + money(pv.dayrev.ops) + ' · اكسسوارات ' + money(pv.dayrev.acc) + ' · أخرى ' + money(pv.dayrev.other) + ')</div>' : '<div class="sub">• مفيش إيراد مسجل لليوم ده</div>') +
-      '<p class="tiny">اليوم هيرجع أصفار: مفيش سطور، مفيش حركات محافظ، ومفيش أثر في قائمة الدخل. اللي انت كتبته بإيدك في تابات الحسابات بيتشال كمان. سطور برنامج الموظفين نفسه ما بتتمسحش.</p>' +
-      '<button class="primary" onclick="acctCancelDo()" style="background:#b4552d;color:#fff">أيوه، الغي اليوم</button>' +
-      '<button class="ghost" onclick="acctCancelReset()" style="width:100%;margin-top:8px">رجوع</button>' +
-      '</div>') : '') +
+    '<p class="tiny">اختار نوع الحذف — بعدها بيطلع تأكيد باللي هيتشال بالظبط.</p>' +
+    '<button class="ghost" onclick="acctCancelPreview(\'rev\')" style="width:100%;border-color:#b4552d;color:#e08a5f">مسح أرقام الإيرادات فقط</button>' +
+    '<button class="ghost" onclick="acctCancelPreview(\'full\')" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">مسح اليوم بالكامل</button>' +
+    (pv ? pvCard(pv) : '') +
   '</div></div>' +
   '<div class="sec"><h2>الأرصدة الافتتاحية</h2><div class="card">';
   if (!o) h += '<div class="spin"></div>';
