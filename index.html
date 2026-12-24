@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 93;
+var APP_VER = 94;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-2124-93';
+var BUILD_ID = 'b-2026-12-24-2145-94';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1152,8 +1152,11 @@ function mdTotalNow() {
 function mdOpen() {
   var dr = S.dayRev && S.dayRev.day;
   if (dr && String(dr.src) === 'manual') {
-    var f = { cars: dr.cars, ops: dr.ops, acc: dr.acc, other: dr.other,
-              red: dr.red || '', pd: dr.pdroid || '', xy: dr.xy || '', films: dr.mfilms || '', split: false };
+    var f = { date: dr.date, origDate: dr.date, cars: dr.cars, ops: dr.ops, acc: dr.acc, other: dr.other,
+              red: dr.red || '', pd: dr.pdroid || '', xy: dr.xy || '', films: dr.mfilms || '',
+              loaded: { cars: dr.cars, ops: dr.ops, acc: dr.acc, other: dr.other,
+                        red: dr.red, pd: dr.pdroid, xy: dr.xy, films: dr.mfilms },
+              split: false };
     WALLETS.forEach(function (w) { f[wFieldOf(w.k)] = (dr[wFieldOf(w.k)] == null ? '' : dr[wFieldOf(w.k)]); });
     S.mdForm = f;
   } else {
@@ -1309,7 +1312,9 @@ function manualDayCard(dr) {
       '<button class="ghost" onclick="mdOpen()" style="width:100%;margin-top:10px">تعديل أرقام اليوم</button>' +
     '</div></div>';
   }
-  var total = mdNum(f.ops) + mdNum(f.acc) + mdNum(f.other);
+  /* إجمالي اليوم في الفورم = مجموع كل الخانات (نفس معادلة الحفظ بالظبط) */
+  var total = mdNum(f.ops) + mdNum(f.acc) + mdNum(f.other) +
+              mdNum(f.red) + mdNum(f.pd) + mdNum(f.xy) + mdNum(f.films);
   var wl2 = WALLETS.filter(function (w) { return w.on; });
   var inp = function (id, label, val, mode) {
     return '<div class="field"><label>' + label + '</label>' +
