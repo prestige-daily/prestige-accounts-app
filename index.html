@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 76;
+var APP_VER = 77;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-23-0205-76';
+var BUILD_ID = 'b-2026-12-24-1412-77';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -872,6 +872,7 @@ var TABS = [
   { k: 'users', t: 'المستخدمين' },
   { k: 'log', t: 'السجل' },
   { k: 'recon', t: 'كشف المطابقة' },
+  { k: 'export', t: 'تصدير للمحاسب' },
   { k: 'audit', t: 'سجل التعديلات' },
   { k: 'settings', t: 'الإعدادات' }
 ];
@@ -882,7 +883,7 @@ var NAV_GROUPS = [
   { t: 'الإيراد والتحصيل', items: ['rev', 'cash', 'channels', 'protfilms'] },
   { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
   { t: 'الفنيين والمشرفين', items: ['techpct', 'suppct', 'supday', 'payroll'] },
-  { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon'] },
+  { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon', 'export'] },
   { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'audit', 'settings'] }
 ];
 function tabLabel(k) {
@@ -892,7 +893,7 @@ function tabLabel(k) {
 /* اسم التاب اللي هو فاتحه — ثابت فوق الشاشة عشان يعرف هو فين */
 var PAGE_EXTRA = { nohome: 'مفيش شاشات', protfilms: 'أفلام الحماية', profit: 'الأرباح', accounts: 'الحسابات', partners: 'الشركاء',
                    report: 'تقرير الشهر', setup: 'الأساسيات', users: 'المستخدمين', log: 'السجل', settings: 'الإعدادات',
-                   recon: 'كشف المطابقة', audit: 'سجل التعديلات',
+                   recon: 'كشف المطابقة', audit: 'سجل التعديلات', export: 'تصدير للمحاسب',
                    channels: 'طرق الدفع', cash: 'الخزينة', vendors: 'الموردين', accbuy: 'شراء اكسسوارات',
                    must: 'مصطفى اكسسوارات', payroll: 'المرتبات' };
 function pageTitle() {
@@ -924,7 +925,7 @@ var ROLE_TABS = {
   'مدير': null,
   'محاسب': ['rev', 'expenses', 'advances', 'deductions', 'cash', 'channels', 'protfilms',
             'purchases', 'mats', 'rent', 'cust', 'accbuy', 'must', 'vendors', 'accounts', 'partners',
-            'report', 'log', 'recon'],
+            'report', 'log', 'recon', 'export'],
 };
 /* أول تاب متاح للدور — مفيش رجوع للنهاردة بعد ما اتشالت */
 function homeTab() {
@@ -1979,6 +1980,7 @@ function viewDeductions() {
         '<div class="sub">' + esc(dateAr(x.date)) + ' · ' + esc(x.branch || '') +
         ' · <b>' + 'يدوي' + '</b>' + (x.by ? ' · ' + esc(x.by) : '') +
         (x.reason ? ' · ' + esc(x.reason) : '') +
+        (x.fixed ? ' · <b>' + money(x.money) + '</b>' : '') +
         (x.edited ? ' · <b>معدّل مانيوال</b>' + (x.editBy ? ' · ' + esc(x.editBy) : '') +
           (x.orig && x.orig.days != null ? ' · الأصل ' + fmt(x.orig.days) + ' يوم' : '') : '') +
         (x.id ? ' <button class="editbtn" data-ed="ded|' + esc(x.id) + '" style="color:#d4af37">تعديل</button>' : '') +
@@ -2001,11 +2003,22 @@ function viewDedForm() {
   var brs = BRANCHES.map(function (b) {
     return '<option value="' + esc(b) + '"' + ((f.branch || S.branch) === b ? ' selected' : '') + '>' + esc(b) + '</option>';
   }).join('');
+  var mode = f.mode || 'days';
+  var reasons = ((S.ded && S.ded.reasons) || []);
+  var rchips = reasons.length ? '<div class="chips wrap" style="margin-top:6px">' + reasons.map(function (x) {
+    return '<button type="button" data-dreason="' + esc(x.reason) + '">' + esc(x.reason) + '</button>';
+  }).join('') + '</div>' : '';
   return '<div class="sec"><h2>جزاء جديد</h2><div class="card">' +
     '<div class="field"><label>الموظف</label><select class="inp" id="d_worker">' + ppl + '</select></div>' +
-    '<div class="two"><div class="field"><label>عدد الأيام</label><input class="inp" id="d_days" inputmode="decimal" value="' + esc(f.days || '') + '" placeholder="1 أو 0.5"></div>' +
+    '<div class="field"><label>طريقة الخصم</label><div class="chips">' +
+      '<button type="button" data-dmode="days" class="' + (mode === 'days' ? 'on' : '') + '">أيام من المرتب</button>' +
+      '<button type="button" data-dmode="amount" class="' + (mode === 'amount' ? 'on' : '') + '">مبلغ ثابت</button></div></div>' +
+    '<div class="two">' +
+      (mode === 'amount'
+        ? '<div class="field"><label>المبلغ (ج.م)</label><input class="inp" id="d_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>'
+        : '<div class="field"><label>عدد الأيام</label><input class="inp" id="d_days" inputmode="decimal" value="' + esc(f.days || '') + '" placeholder="1 أو 0.5"></div>') +
     '<div class="field"><label>التاريخ</label><input class="inp" id="d_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
-    '<div class="field"><label>السبب</label><input class="inp" id="d_reason" value="' + esc(f.reason || '') + '" placeholder="مثال: تأخير / غياب"></div>' +
+    '<div class="field"><label>السبب</label><input class="inp" id="d_reason" value="' + esc(f.reason || '') + '" placeholder="مثال: تأخير / غياب">' + rchips + '</div>' +
     '<button class="primary" id="d_save">حفظ الجزاء</button>' +
     '<button class="ghost" id="d_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     '<button class="ghost" id="d_cancel" style="width:100%;margin-top:8px">إلغاء</button>' +
@@ -3019,6 +3032,49 @@ function loadAudit() {
     if (S.screen === 'audit') render();
   });
 }
+function viewExport() {
+  var d = new Date();
+  var m0 = S.month || (d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2));
+  var from = S.expFrom || (m0 + '-01');
+  var to = S.expTo || S.date || (m0 + '-' + ('0' + d.getDate()).slice(-2));
+  return shell('<div class="chips"><span class="pill">' + esc(S.branch || '') + '</span></div>' +
+    '<div class="hero"><div class="lbl">تصدير للمحاسب</div>' +
+      '<div class="big" style="font-size:22px">إكسيل</div>' +
+      '<div class="sub">كل الحسابات لفترة تختارها — فرع واحد</div></div>' +
+    '<div class="sec"><h2>الفترة</h2><div class="card">' +
+      '<div class="two"><div class="field"><label>من تاريخ</label><input class="inp" id="ex_from" type="date" value="' + esc(from) + '"></div>' +
+      '<div class="field"><label>لحد تاريخ</label><input class="inp" id="ex_to" type="date" value="' + esc(to) + '"></div></div>' +
+      '<button class="primary" onclick="doExport()">تنزيل ملف الإكسيل</button>' +
+      '<p class="tiny">الملف بيطلع إكسيل بس. مفيش ارتباط بآخر الشهر ولا بأي قفل — تقدر تصدّر أي فترة في أي وقت.</p>' +
+    '</div></div>' +
+    '<div class="sec"><h2>اللي جوّه الملف</h2><div class="card">' +
+      '<div class="row"><div><div class="nm">الملخص</div><div class="sub">إيراد · مصروفات · سلف · سداد · جزاءات · مشتريات · حركة المحافظ</div></div></div>' +
+      '<div class="row"><div><div class="nm">الإيرادات</div><div class="sub">كل يوم بسطوره: سيارات · عمليات · أفلام · اكسسوارات · أخرى · الإجمالي</div></div></div>' +
+      '<div class="row"><div><div class="nm">المصروفات</div><div class="sub">التاريخ · النوع · البيان · المبلغ · المحفظة · مين</div></div></div>' +
+      '<div class="row"><div><div class="nm">السلف · سداد السلف · الجزاءات</div><div class="sub">سطر لكل حركة بالمبلغ والموظف والسبب</div></div></div>' +
+      '<div class="row"><div><div class="nm">المشتريات</div><div class="sub">البيان · الكمية · المبلغ · المورد · المحفظة</div></div></div>' +
+      '<div class="row"><div><div class="nm">المحافظ</div><div class="sub">أول المدة · وارد · صادر · آخر المدة لكل محفظة + الإجمالي</div></div></div>' +
+      '<div class="row"><div><div class="nm">حركات المحافظ</div><div class="sub">كل حركة على حدة بالتاريخ والمصدر والمبلغ</div></div></div>' +
+      '<p class="tiny">الفرع واحد بس في الملف — مفيش تجميع فروع، زي قاعدة الشغل.</p>' +
+    '</div></div>');
+}
+function doExport() {
+  var f = document.getElementById('ex_from'), t = document.getElementById('ex_to');
+  var from = f ? f.value : '', to = t ? t.value : '';
+  if (!from || !to) { toast('اختار الفترة'); return; }
+  if (from > to) { toast('تاريخ البداية بعد النهاية'); return; }
+  S.expFrom = from; S.expTo = to;
+  toast('بجهّز الملف...');
+  call('acctAccountantBook', { from: from, to: to, branch: S.branch }, function (r) {
+    if (r && r.ok && r.xlsxBase64) {
+      plSaveFile(r.xlsxBase64, r.xlsxName || 'حسابات.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      toast('الملف جاهز — ' + fmt(r.days) + ' يوم · ' + fmt(r.moves) + ' حركة محفظة');
+    } else {
+      toast('مش قادر أجهّز الملف' + (r && r.error === 'range' ? ' — راجع الفترة' : ''));
+    }
+  });
+}
+
 function viewAudit() {
   var body = '<div class="chips"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
     '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
@@ -4790,6 +4846,7 @@ function render() {
     : S.screen === 'report' ? viewReport()
     : S.screen === 'log' ? viewLog()
     : S.screen === 'recon' ? viewRecon()
+    : S.screen === 'export' ? viewExport()
     : S.screen === 'audit' ? viewAudit()
     : S.screen === 'setup' ? viewSetup()
     : S.screen === 'users' ? viewUsers()
@@ -5234,12 +5291,30 @@ function bind() {
     toast('اتضاف للسلة (' + cartCount('dedCart') + ')');
     render();
   };
+  document.querySelectorAll('[data-dmode]').forEach(function (b) {
+    b.onclick = function () {
+      if (!S.dedForm) S.dedForm = {};
+      S.dedForm.mode = this.getAttribute('data-dmode');
+      var d = document.getElementById('d_days'), a = document.getElementById('d_amount');
+      if (d) S.dedForm.days = d.value;
+      if (a) S.dedForm.amount = a.value;
+      render();
+    };
+  });
+  document.querySelectorAll('[data-dreason]').forEach(function (b) {
+    b.onclick = function () {
+      var el = document.getElementById('d_reason');
+      if (el) el.value = this.getAttribute('data-dreason');
+    };
+  });
   var dsv = document.getElementById('d_save');
   if (dsv) dsv.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
-    var pl = { worker: g('d_worker'), days: g('d_days'), date: g('d_date'), branch: S.branch, reason: g('d_reason') };
+    var amtEl = document.getElementById('d_amount');
+    var pl = { worker: g('d_worker'), days: g('d_days'), amount: amtEl ? g('d_amount') : '', date: g('d_date'), branch: S.branch, reason: g('d_reason') };
     if (!pl.worker) { toast('اختار الموظف'); return; }
-    if (!(Number(pl.days) > 0)) { toast('اكتب عدد الأيام'); return; }
+    if (amtEl) { if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; } }
+    else if (!(Number(pl.days) > 0)) { toast('اكتب عدد الأيام'); return; }
     if (String(pl.reason).trim().length < 2) { toast('اكتب السبب'); return; }
     dsv.disabled = true;
     call('acctDeductionAdd', pl, function (r) {
