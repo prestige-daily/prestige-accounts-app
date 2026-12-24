@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 92;
+var APP_VER = 93;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-2032-92';
+var BUILD_ID = 'b-2026-12-24-2124-93';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1199,7 +1199,11 @@ function mdSync() {
               md_red: 'red', md_pd: 'pd', md_xy: 'xy', md_films: 'films', md_date: 'date' };
   Object.keys(map).forEach(function (id) {
     var el = document.getElementById(id);
-    if (el) f[map[id]] = el.value;
+    if (!el) return;
+    /* خانة فاضية على الشاشة مش معناها إن الرقم اتشال — القيمة المحمّلة بتفضل */
+    if (String(el.value).trim() === '' && f.loaded && f.loaded[map[id]] != null &&
+        String(f.loaded[map[id]]).trim() !== '' && String(f.loaded[map[id]]) !== '0') return;
+    f[map[id]] = el.value;
   });
   WALLETS.forEach(function (w) {
     var fid = wFieldOf(w.k);
@@ -1385,9 +1389,14 @@ function manualDayCard(dr) {
 }
 function mdSave() {
   var f = S.mdForm || {};
-  var payload = { date: mdVal('md_date') || S.date, origDate: f.origDate || '', branch: S.branch, cars: mdVal('md_cars'),
-                  ops: mdVal('md_ops'), acc: mdVal('md_acc'), other: mdVal('md_other'),
-                  red: mdVal('md_red'), pdroid: mdVal('md_pd'), xy: mdVal('md_xy'), mfilms: mdVal('md_films') };
+  function keep(id, k) {
+    var v = mdVal(id);
+    if (String(v).trim() !== '') return v;
+    return (f.loaded && f.loaded[k] != null) ? f.loaded[k] : v;
+  }
+  var payload = { date: mdVal('md_date') || S.date, origDate: f.origDate || '', branch: S.branch, cars: keep('md_cars', 'cars'),
+                  ops: keep('md_ops', 'ops'), acc: keep('md_acc', 'acc'), other: keep('md_other', 'other'),
+                  red: keep('md_red', 'red'), pdroid: keep('md_pd', 'pd'), xy: keep('md_xy', 'xy'), mfilms: keep('md_films', 'films') };
   var t = mdTotalNow();
   if (!(t > 0)) { toast('اكتب مبالغ اليوم الأول'); return; }
   /* توزيع المحافظ اختياري وبالإيد: اللي مش مكتوب بيفضل فاضي — مفيش كاش
@@ -1636,7 +1645,14 @@ function mdEdit(date) {
   var rows = (S.rev && S.rev.rows) || [], one = null;
   rows.forEach(function (x) { if (x.date === date) one = x; });
   if (!one) return;
-  var f = { date: one.date, origDate: one.date, cars: one.cars, ops: one.ops, acc: one.acc, other: one.other, split: false };
+  /* كل خانة مسجلة لازم تتحمّل في الفورم — وإلا حفظ اليوم بيمسح اللي مش ظاهر.
+     loaded بيحتفظ بالقيم الأصلية: الخانة الفاضية معناها «سيبها زي ما هي» مش صفر. */
+  var f = { date: one.date, origDate: one.date, cars: one.cars, ops: one.ops, acc: one.acc, other: one.other,
+            red: (one.red == null ? '' : one.red), pd: (one.pdroid == null ? '' : one.pdroid),
+            xy: (one.xy == null ? '' : one.xy), films: (one.mfilms == null ? '' : one.mfilms),
+            loaded: { cars: one.cars, ops: one.ops, acc: one.acc, other: one.other,
+                      red: one.red, pd: one.pdroid, xy: one.xy, films: one.mfilms },
+            split: false };
   WALLETS.forEach(function (w) { f[wFieldOf(w.k)] = (one[wFieldOf(w.k)] == null ? '' : one[wFieldOf(w.k)]); });
   /* قسم التوزيع على المحافظ مقفول افتراضيًا — بيتفتح بالضغط على + */
   f.split = false;
