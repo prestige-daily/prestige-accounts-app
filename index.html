@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 77;
+var APP_VER = 78;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-1412-77';
+var BUILD_ID = 'b-2026-12-24-1415-78';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -873,6 +873,7 @@ var TABS = [
   { k: 'log', t: 'السجل' },
   { k: 'recon', t: 'كشف المطابقة' },
   { k: 'export', t: 'تصدير للمحاسب' },
+  { k: 'backup', t: 'النسخة الاحتياطية' },
   { k: 'audit', t: 'سجل التعديلات' },
   { k: 'settings', t: 'الإعدادات' }
 ];
@@ -884,7 +885,7 @@ var NAV_GROUPS = [
   { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
   { t: 'الفنيين والمشرفين', items: ['techpct', 'suppct', 'supday', 'payroll'] },
   { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon', 'export'] },
-  { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'audit', 'settings'] }
+  { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'audit', 'backup', 'settings'] }
 ];
 function tabLabel(k) {
   var x = TABS.filter(function (t) { return t.k === k; })[0];
@@ -893,7 +894,7 @@ function tabLabel(k) {
 /* اسم التاب اللي هو فاتحه — ثابت فوق الشاشة عشان يعرف هو فين */
 var PAGE_EXTRA = { nohome: 'مفيش شاشات', protfilms: 'أفلام الحماية', profit: 'الأرباح', accounts: 'الحسابات', partners: 'الشركاء',
                    report: 'تقرير الشهر', setup: 'الأساسيات', users: 'المستخدمين', log: 'السجل', settings: 'الإعدادات',
-                   recon: 'كشف المطابقة', audit: 'سجل التعديلات', export: 'تصدير للمحاسب',
+                   recon: 'كشف المطابقة', audit: 'سجل التعديلات', export: 'تصدير للمحاسب', backup: 'النسخة الاحتياطية',
                    channels: 'طرق الدفع', cash: 'الخزينة', vendors: 'الموردين', accbuy: 'شراء اكسسوارات',
                    must: 'مصطفى اكسسوارات', payroll: 'المرتبات' };
 function pageTitle() {
@@ -3032,6 +3033,54 @@ function loadAudit() {
     if (S.screen === 'audit') render();
   });
 }
+function loadBackup() {
+  S.bk = null; render();
+  call('acctBackupList', {}, function (r) {
+    S.bk = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (S.screen === 'backup') render();
+  });
+}
+function viewBackup() {
+  var d = S.bk;
+  var body = '<div class="chips"><span class="pill">' + esc(S.branch || '') + '</span></div>';
+  if (!d) return shell(body + '<div class="spin"></div>');
+  if (d.ok === false) return shell(body + '<div class="empty">مش قادر أجيب النسخ<br>' + esc(d.error || '') + '</div>');
+  var rows = d.rows || [];
+  var h = body +
+    '<div class="hero"><div class="lbl">النسخة الاحتياطية</div>' +
+      '<div class="big">' + fmt(rows.length) + '<span>نسخة محفوظة</span></div>' +
+      '<div class="sub">نسخة كاملة من ملف الحسابات كله — كل التوابيت والأرقام</div></div>' +
+    '<div class="sec"><h2>اعمل نسخة</h2><div class="card">' +
+      '<button class="primary" onclick="doBackup()">اعمل نسخة دلوقتي</button>' +
+      '<div class="field" style="margin-top:12px"><label>النسخة الشهرية التلقائية</label>' +
+        '<button class="ghost" onclick="toggleMonthly(' + (d.monthly ? '0' : '1') + ')">' +
+          (d.monthly ? 'مفعّلة — أول كل شهر ٣ الفجر (دوس عشان توقف)' : 'متوقفة (دوس عشان تتفعّل)') + '</button></div>' +
+      '<p class="tiny">النسخة بتتحفظ في فولدر «نسخ احتياطي برستيج» على الدرايف — نسخة كاملة من الملف، مش صورة. ' +
+        'لو اتفعّلت الشهرية، البرنامج بيعملها لوحده أول كل شهر من غير ما تفتحه.</p>' +
+    '</div></div>' +
+    '<div class="sec"><h2>آخر النسخ <span class="more">' + rows.length + '</span></h2><div class="card">' +
+    (rows.length ? rows.map(function (x) {
+      return '<div class="row"><div><div class="nm">' + esc(x.at) + '</div>' +
+        '<div class="sub">' + esc(x.by || '') + ' · <span dir="ltr">' + fmt(Math.round(num(x.size) / 1024)) + '</span> ك.ب</div></div>' +
+        (x.url ? '<a class="editbtn" href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:#d4af37">افتح</a>' : '') + '</div>';
+    }).join('') : '<div class="empty">لسه مفيش نسخ محفوظة</div>') +
+    '</div></div>';
+  return shell(h);
+}
+function doBackup() {
+  toast('بعمل النسخة...');
+  call('acctBackupNow', {}, function (r) {
+    if (r && r.ok) { toast('اتعملت النسخة ✓'); loadBackup(); }
+    else toast('مش قادر أعمل النسخة');
+  });
+}
+function toggleMonthly(on) {
+  call('acctBackupMonthly', { on: on ? '1' : '0' }, function (r) {
+    if (r && r.ok) { toast(on ? 'النسخة الشهرية اتفعّلت' : 'النسخة الشهرية اتوقفت'); loadBackup(); }
+    else toast('مش قادر أغيّر الإعداد');
+  });
+}
+
 function viewExport() {
   var d = new Date();
   var m0 = S.month || (d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2));
@@ -4690,6 +4739,7 @@ function loadForScreen() {
   else if (k === 'log') loadLog();
   else if (k === 'recon') loadRecon();
   else if (k === 'audit') loadAudit();
+  else if (k === 'backup') loadBackup();
   else if (k === 'settings') { loadCats(); loadOpening(); loadPLines(); acctOpenState(); }
   else if (k === 'setup') loadBasics();
 }
@@ -4847,6 +4897,7 @@ function render() {
     : S.screen === 'log' ? viewLog()
     : S.screen === 'recon' ? viewRecon()
     : S.screen === 'export' ? viewExport()
+    : S.screen === 'backup' ? viewBackup()
     : S.screen === 'audit' ? viewAudit()
     : S.screen === 'setup' ? viewSetup()
     : S.screen === 'users' ? viewUsers()
