@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 81;
+var APP_VER = 82;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-1425-81';
+var BUILD_ID = 'b-2026-12-24-1430-82';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3059,6 +3059,7 @@ function loadBackup() {
   S.bk = null; render();
   call('acctBackupList', {}, function (r) {
     S.bk = (r && r.ok) ? r : { ok: false, error: (r && r.error) || 'net' };
+    if (r && r.ok && r.autoMade) toast('اتعملت نسخة احتياطية تلقائية للشهر ده');
     if (S.screen === 'backup') render();
   });
 }
@@ -3074,11 +3075,10 @@ function viewBackup() {
       '<div class="sub">نسخة كاملة من ملف الحسابات كله — كل التوابيت والأرقام</div></div>' +
     '<div class="sec"><h2>اعمل نسخة</h2><div class="card">' +
       '<button class="primary" onclick="doBackup()">اعمل نسخة دلوقتي</button>' +
-      '<div class="field" style="margin-top:12px"><label>النسخة الشهرية التلقائية</label>' +
-        '<button class="ghost" onclick="toggleMonthly(' + (d.monthly ? '0' : '1') + ')">' +
-          (d.monthly ? 'مفعّلة — أول كل شهر ٣ الفجر (دوس عشان توقف)' : 'متوقفة (دوس عشان تتفعّل)') + '</button></div>' +
-      '<p class="tiny">النسخة بتتحفظ في فولدر «نسخ احتياطي برستيج» على الدرايف — نسخة كاملة من الملف، مش صورة. ' +
-        'لو اتفعّلت الشهرية، البرنامج بيعملها لوحده أول كل شهر من غير ما تفتحه.</p>' +
+      '<div class="row" style="margin-top:10px"><div><div class="nm">النسخة الشهرية</div>' +
+        '<div class="sub">بتتعمل لوحدها أول ما تفتح البرنامج في شهر جديد (لو آخر نسخة بقالها ٢٥ يوم أو أكتر).</div></div>' +
+        '<div class="amt gold">تلقائي</div></div>' +
+      '<p class="tiny">النسخة بتتحفظ في فولدر «نسخ احتياطي برستيج» على الدرايف — نسخة كاملة من الملف نفسه، مش صورة.</p>' +
     '</div></div>' +
     '<div class="sec"><h2>آخر النسخ <span class="more">' + rows.length + '</span></h2><div class="card">' +
     (rows.length ? rows.map(function (x) {
@@ -3094,12 +3094,6 @@ function doBackup() {
   call('acctBackupNow', {}, function (r) {
     if (r && r.ok) { toast('اتعملت النسخة ✓'); loadBackup(); }
     else toast('مش قادر أعمل النسخة');
-  });
-}
-function toggleMonthly(on) {
-  call('acctBackupMonthly', { on: on ? '1' : '0' }, function (r) {
-    if (r && r.ok) { toast(on ? 'النسخة الشهرية اتفعّلت' : 'النسخة الشهرية اتوقفت'); loadBackup(); }
-    else toast('مش قادر أغيّر الإعداد');
   });
 }
 
