@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 82;
+var APP_VER = 83;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-24-1430-82';
+var BUILD_ID = 'b-2026-12-24-1432-83';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3069,7 +3069,18 @@ function viewBackup() {
   if (!d) return shell(body + '<div class="spin"></div>');
   if (d.ok === false) return shell(body + '<div class="empty">مش قادر أجيب النسخ<br>' + esc(d.error || '') + '</div>');
   var rows = d.rows || [];
+  var lastAt = String(d.lastAt || (rows[0] && rows[0].at) || '');
+  var ageDays = 0;
+  if (lastAt) {
+    var t0 = new Date(lastAt.replace(' ', 'T'));
+    if (!isNaN(t0.getTime())) ageDays = Math.floor((Date.now() - t0.getTime()) / 86400000);
+  }
+  var stale = !lastAt || ageDays > 30;
   var h = body +
+    (stale ? '<div class="sec"><div class="card" style="border-color:#b4552d">' +
+      '<div class="nm" style="color:#e08a5f">' + (lastAt ? ('آخر نسخة بقالها ' + fmt(ageDays) + ' يوم') : 'مفيش نسخة محفوظة لسه') + '</div>' +
+      '<div class="sub">اعمل نسخة دلوقتي عشان الكتب تبقى محفوظة — النسخة بتتحفظ على الدرايف بره الملف نفسه.</div>' +
+      '</div></div>' : '') +
     '<div class="hero"><div class="lbl">النسخة الاحتياطية</div>' +
       '<div class="big">' + fmt(rows.length) + '<span>نسخة محفوظة</span></div>' +
       '<div class="sub">نسخة كاملة من ملف الحسابات كله — كل التوابيت والأرقام</div></div>' +
