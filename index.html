@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 99;
+var APP_VER = 100;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-0850-99';
+var BUILD_ID = 'b-2026-12-25-0856-100';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -4702,7 +4702,6 @@ function balStrip() {
       '<div class="bsr"><span>مجموع أرصدة القنوات</span><b>' + money(d.wallets) + '</b></div>' +
       (num(d.advOut) ? '<div class="bsr"><span>سلف خرجت من القنوات (لسه بتتخصم)</span><b>' + money(d.advOut) + '</b></div>' : '') +
       (num(d.chanComm) ? '<div class="bsr"><span>عمولات قنوات</span><b>' + money(d.chanComm) + '</b></div>' : '') +
-      '<div class="bsr"><span>إجمالي اللي خرج من القنوات</span><b>' + money(d.outTotal) + '</b></div>' +
       (num(d.revExpPaid) ? '<div class="bsr"><span>مصروفات من إيراد اليوم (ما خرجتش من قناة)</span><b>' + money(d.revExpPaid) + '</b></div>' : '') +
       '<div class="bsr" style="border-top:1px solid #6b5a2f"><span>الناتج = الإيراد − الأرصدة − اللي من إيراد اليوم</span><b>' + money(d.result) + '</b></div>' +
       '<div class="bsr"><span>' + (Math.abs(num(d.diff)) < 0.01 ? 'متوازن ✓' : 'فرق الميزان') + '</span><b style="color:' + (Math.abs(num(d.diff)) < 0.01 ? '#7ddc8f' : '#e08a5f') + '">' + (Math.abs(num(d.diff)) < 0.01 ? 'صفر' : money(d.diff)) + '</b></div>' +
