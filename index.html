@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 102;
+var APP_VER = 103;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-0930-102';
+var BUILD_ID = 'b-2026-12-25-0945-103';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1036,8 +1036,8 @@ function viewLogin() {
   }
   if (step === 1) {
     return head + '<div class="sub">دخول</div>' +
-      '<div class="field"><input class="inp" id="luser" autocomplete="username" placeholder="يوزر نيم (لو معاك)"></div>' +
-      '<div class="field"><input class="inp" id="pw" type="password" autocomplete="current-password" placeholder="الباسورد"></div>' +
+      '<div class="field"><input class="inp" id="luser" name="acc_luser_x" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="يوزر نيم (لو معاك)"></div>' +
+      '<div class="field"><input class="inp" id="pw" type="password" name="acc_pw_x" autocomplete="new-password" placeholder="الباسورد"></div>' +
       '<button class="primary" id="go">دخول</button>' +
       '<div class="err" id="err">' + esc(S.err) + '</div>' +
       '<p class="tiny">لو معاك يوزر: اكتبه فوق. لو مش معاك: سيب اليوزر فاضي واكتب باسورد الإدارة أو باسورد الفرع.</p>' +
@@ -1100,6 +1100,7 @@ function bindLogin() {
         if (e === 'setup') { S.loginStep = 4; S.err = ''; render(); return; }
         err(e === 'locked' ? 'محاولات كتير غلط. استنى شوية وجرب تاني.'
           : e === 'net' ? 'مش قادر أوصل للسيرفر. اتأكد من النت.'
+          : e === 'nouser' ? 'اليوزر مش موجود — سيب خانة اليوزر فاضية واكتب باسورد الإدارة.'
           : 'الباسورد غلط');
         if (pw) pw.value = '';
       });
