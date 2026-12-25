@@ -285,7 +285,7 @@ if (/[?&]mock=1/.test(location.search)) document.write('<scr' + 'ipt src="mock.j
    Single page. Reads the same Apps Script backend as the staff app.
    Every call carries the admin token (p.adm). No staff data paths.
    ============================================================ */
-var API = 'https://script.google.com/macros/s/AKfycbyZb0ln4kR-e30EFcGQbr9VkBDYZRTYGMsOEb_67lV2doTZOWR8imTGzi2AlHltkBcgCQ/exec';
+var API = 'https://script.google.com/macros/s/AKfycbzEL-oGlPUMsXWGoMr2qEKWz8OyzpY5PjBKZ11pk2axZaNZW7Np-_XHpbN9MhXGNH_UJg/exec';
 var KEY = 'prestige_acct_v1';
 var LASTB = 'prestige_acct_lb';
 function saveLastBranch(b) { try { if (b) localStorage.setItem(LASTB, b); } catch (e) {} }
@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 101;
+var APP_VER = 102;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-0852-101';
+var BUILD_ID = 'b-2026-12-25-0930-102';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -4459,7 +4459,7 @@ function viewChannels() {
 function viewChanForm() {
   var chs = (S.chan && S.chan.channels) || [];
   var draft = S.chanDraft || [];
-  var sel = S.chanCh || (chs[0] && chs[0].k) || '';
+  var sel = S.chanCh || '';   /* مفيش قناة مختارة تلقائيًا: لازم يختار بنفسه */
   var list = '';
   if (draft.length) {
     list = '<div class="tblwrap"><table class="tbl"><tr><th>النوع</th><th>المبلغ</th><th class="mhide">التاريخ</th><th>ملاحظة</th><th></th></tr>' +
@@ -4476,6 +4476,7 @@ function viewChanForm() {
   }
   return '<div class="sec"><h2>حركة طريقة دفع</h2><div class="card">' +
     '<div class="field"><label>طريقة الدفع</label><select class="inp" id="c_ch">' +
+      '<option value=""' + (sel ? '' : ' selected') + '>اختار طريقة الدفع</option>' +
       chs.map(function (c) { return '<option value="' + esc(c.k) + '"' + (c.k === sel ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></div>' +
     '<div class="field"><label>النوع</label><div class="chips">' +
       '<button type="button" data-cdir="in" class="' + (S.chanDir !== 'out' ? 'on' : '') + '">وارد</button>' +
@@ -4705,7 +4706,7 @@ function balStrip() {
       (num(d.revExpPaid) ? '<div class="bsr"><span>مصروفات من إيراد اليوم (ما خرجتش من قناة)</span><b>' + money(d.revExpPaid) + '</b></div>' : '') +
       '<div class="bsr" style="border-top:1px solid #6b5a2f"><span>الناتج = الإيراد − الأرصدة − اللي من إيراد اليوم</span><b>' + money(d.result) + '</b></div>' +
       '<div class="bsr"><span>' + (Math.abs(num(d.diff)) < 0.01 ? 'متوازن ✓' : 'فرق الميزان') + '</span><b style="color:' + (Math.abs(num(d.diff)) < 0.01 ? '#7ddc8f' : '#e08a5f') + '">' + (Math.abs(num(d.diff)) < 0.01 ? 'صفر' : money(d.diff)) + '</b></div>' +
-      '<p class="tiny" style="margin:4px 0 0">الناتج المفروض يساوي عمولات اليوم (' + fmt(num(d.expected)) + '). مفيش مستحق في الميزان: أي مصروف خرج من قناة بينقص رصيدها وبس، فمش بيتخصم مرتين.</p>' +
+      '<p class="tiny" style="margin:4px 0 0">الناتج المفروض يساوي اللي خرج من القنوات + عمولات اليوم (' + fmt(num(d.expected)) + '). مفيش مستحق في الميزان: أي مصروف خرج من قناة بينقص رصيدها وبس، فمش بيتخصم مرتين.</p>' +
       ((Math.abs(gap) > 0.009 && Math.abs(gap - diff) > 0.009)
         ? '<p class="tiny" style="margin:4px 0 0">«ناقص التوزيع» (' + fmt(gap) + ') و«فرق الحساب» (' + fmt(diff) + ') رقمين مختلفين عن قصد: الأول مبلغ إيراد مسجل ما نزلش محافظ، والتاني بيدخل فيه المصروفات والعمولات وأرصدة أول المدة.</p>'
         : '') +
