@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 104;
+var APP_VER = 105;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-1012-104';
+var BUILD_ID = 'b-2026-12-25-1017-105';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3543,13 +3543,15 @@ function loadPayroll() {
 }
 
 /* جدول الحركة الموحّد: تاريخ · بيان · وارد · منصرف · رصيد — نفس الشكل في الخزينة وكل طرق الدفع */
-function ledgerTable(L, walletKey, secId) {
+function ledgerTable(L, walletKey, secId, foldMap, foldKey) {
   var wk = walletKey || S.wallet;
   var rows = L.rows || [];
+  var _foldOn = foldMap ? !!foldMap[foldKey] : true;
   function dShort(iso) { return dateAr(iso).replace(/\s*\d{4}\s*$/, ''); }
   var openDate = (L.month || S.date.slice(0, 7)) + '-01';
   var totIn = num(L.inTotal), totOut = num(L.outTotal);
-  return '<div class="sec" id="' + esc(secId || 'cashMoves') + '"><h2>حركة ' + esc(wLabel(wk)) + ' (' + rows.length + ')</h2><div class="card">' +
+  var _foldBtn = foldMap ? ('<button class="fold" data-cashfold="' + esc(foldKey) + '" aria-label="' + (_foldOn ? 'اقفل' : 'افتح') + '">' + (_foldOn ? '−' : '+') + '</button>') : '';
+  return '<div class="sec" id="' + esc(secId || 'cashMoves') + '"><h2>حركة ' + esc(wLabel(wk)) + ' (' + rows.length + ')' + _foldBtn + '</h2>' + (_foldOn ? '<div class="card">' +
     '<div class="tblwrap cashwrap"><table class="tbl cashtbl">' +
       '<thead><tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>منصرف</th><th>رصيد</th></tr></thead><tbody>' +
       '<tr><td class="cn">' + esc(dShort(openDate)) + '</td>' +
@@ -3591,7 +3593,7 @@ function ledgerTable(L, walletKey, secId) {
         '<td class="cn">' + fmt(L.closing) + '</td></tr>' +
     '</tbody></table></div>' +
     '<p class="tiny">الحركة التلقائية مربوطة باليوم — لو اليوم اتسجل تاني بتتحدّث هي نفسها، مش بيتضاف يوم تاني. الرصيد لكل فرع لوحده، وكل محفظة دفتر لوحدها — مفيش جمع بين الخزينة وفوري.</p>' +
-  '</div></div>';
+  '</div>' : '') + '</div>';
 }
 
 function viewCash() {
@@ -3607,6 +3609,15 @@ function viewCash() {
   if (!S.cash) return shell(body + '<div class="spin"></div>');
   if (S.cash.ok === false) return shell(body + '<div class="empty">مش قادر أجيب الخزينة<br>' + esc(S.cash.error || '') + '</div>');
   var c = S.cash, L = c.ledger || { rows: [], opening: 0, closing: 0, inTotal: 0, outTotal: 0, dayIn: 0, manualIn: 0, manualOut: 0 };
+  /* كل اللي تحت الرصيد بيتفتح ويتقفل بعلامة + / − — ومقفول افتراضيًا */
+  var cf = S.cashOpen || {};
+  function cfold(key) {
+    return '<button class="fold" data-cashfold="' + esc(key) + '" aria-label="' + (cf[key] ? 'اقفل' : 'افتح') + '">' + (cf[key] ? '−' : '+') + '</button>';
+  }
+  function csec(key, title, more, inner) {
+    return '<div class="sec"><h2>' + title + (more ? ' <span class="more">' + more + '</span>' : '') + cfold(key) + '</h2>' +
+      (cf[key] ? inner : '') + '</div>';
+  }
   var h = body +
     '<div class="hero"><div class="lbl">رصيد ' + esc(wLabel(S.wallet)) + ' · ' + esc(S.branch) + '</div>' +
       '<div class="big">' + money(L.closing) + '<span>ج.م</span></div>' +
@@ -3622,7 +3633,7 @@ function viewCash() {
 
   if (c.feeOn) {
     /* عمولة المحفظة: الإجمالي اللي جاي من برنامج الموظفين، العمولة، والصافي اللي نزل فعلاً */
-    h += '<div class="sec"><h2>عمولة ' + esc(wLabel(S.wallet)) + '</h2><div class="card">' +
+    h += csec('fee', 'عمولة ' + esc(wLabel(S.wallet)), '', '<div class="card">' +
       '<div class="kpis k4">' +
         kpi('إجمالي ' + wLabel(S.wallet) + ' (قبل العمولة)', money(num(L.grossTotal))) +
         kpi('العمولة', money(num(L.commTotal))) +
@@ -3634,12 +3645,12 @@ function viewCash() {
       '<p class="tiny">النسبة بتتطبق على الأيام اللي بتتسجل بعد كده. الأيام اللي اتسجلت قبل كده فاضلة بنسبتها وأرقامها — النسبة القديمة محفوظة على كل حركة' +
         (num(L.staleDays) > 0 ? '، وفي <span dir="ltr">' + fmt(L.staleDays) + '</span> يوم في الشهر ده محسوب بنسبة قديمة' : '') +
         '. العمولة بتتخصم من رقم فوري، واللي بيدخل الدفتر هو الصافي.</p>' +
-    '</div></div>';
+    '</div>');
   }
 
   var bt = (L && L.byType) || [];
   if (bt.length > 1 || (bt.length === 1 && bt[0].key !== 'total')) {
-    h += '<div class="sec"><h2>' + esc(wLabel(S.wallet)) + ' جاي من فين · ' + esc(monthAr(L.month || S.date.slice(0, 7))) + '</h2><div class="card">' +
+    h += csec('bytype', esc(wLabel(S.wallet)) + ' جاي من فين · ' + esc(monthAr(L.month || S.date.slice(0, 7))), '', '<div class="card">' +
       bt.map(function (t) {
         return '<div class="row"><div><div class="nm">' + esc(t.label) + '</div>' +
           '<div class="sub">إجمالي <span dir="ltr">' + fmt(t.gross) + '</span>' +
@@ -3648,7 +3659,7 @@ function viewCash() {
           '<div class="amt">' + money(t.net) + '</div></div>';
       }).join('') +
       '<p class="tiny">كل نوع بيتجمّع من الأيام المسجلة. النوع بيتحدد وقت التسجيل، واللي بيدخل الدفتر هو الصافي بعد العمولة.</p>' +
-    '</div></div>';
+    '</div>');
   }
 
   if (S.cashForm) {
@@ -3686,7 +3697,7 @@ function viewCash() {
     h = topInsert(h, cartHtml + cashFormHtml);
   }
 
-  h += ledgerTable(L);
+  h += ledgerTable(L, S.wallet, 'cashMoves', cf, 'ledger:' + S.wallet);
 
   return shell(h);
 }
@@ -6845,6 +6856,16 @@ function bindExtra() {
       toast('مش اتمسحت');
     });
   };
+  document.querySelectorAll('[data-cashfold]').forEach(function (b) {
+    b.onclick = function () {
+      var k = this.getAttribute('data-cashfold');
+      S.cashOpen = S.cashOpen || {};
+      S.cashOpen[k] = !S.cashOpen[k];
+      var y = window.scrollY || window.pageYOffset || 0;
+      render();
+      try { window.scrollTo(0, y); } catch (e) {}
+    };
+  });
   document.querySelectorAll('[data-chanfold]').forEach(function (b) {
     b.onclick = function () {
       var k = this.getAttribute('data-chanfold');
