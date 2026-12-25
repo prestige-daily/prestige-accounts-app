@@ -90,6 +90,9 @@ button.btbusy{opacity:.85;cursor:default}
 .sec{margin-top:18px}
 .sec h2{font-size:15px;font-weight:700;color:#cfc9bd;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .sec h2 .more{font-size:12.5px;color:#8f8a7d;font-weight:600}
+.sec h2 .fold{margin-inline-start:auto;width:27px;height:27px;padding:0;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:9px;background:#141414;border:1px solid rgba(212,175,55,.5);color:#d4af37;font-size:17px;font-weight:800;line-height:1;cursor:pointer}
+.sec h2 .fold:active{background:#1d1d1d}
 .card{background:#131313;border:1px solid #262626;border-radius:18px;padding:16px}
 .card+.card{margin-top:10px}
 .muted{color:#8f8a7d}
@@ -421,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 103;
+var APP_VER = 104;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-0945-103';
+var BUILD_ID = 'b-2026-12-25-1012-104';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -4422,6 +4425,15 @@ function viewChannels() {
   }).join('') + '</div>';
   var led = (S.chanLed && S.chanLed.ok) ? (S.chanLed.ledger || null) : null;
   var L = led || { rows: [], opening: 0, closing: 0, inTotal: 0, outTotal: 0, month: S.month, mode: '' };
+  /* كل بلوك تحت الرصيد بيتفتح ويتقفل بعلامة + / − — والمفتوح بيتفكر لكل قناة لوحدها */
+  var fold = S.chanOpen || {};
+  function foldBtn(key) {
+    return '<button class="fold" data-chanfold="' + esc(key) + '" aria-label="' + (fold[key] ? 'اقفل' : 'افتح') + '">' + (fold[key] ? '−' : '+') + '</button>';
+  }
+  function sec(key, title, more, inner) {
+    return '<div class="sec"><h2>' + title + (more ? ' <span class="more">' + more + '</span>' : '') + foldBtn(key) + '</h2>' +
+      (fold[key] ? inner : '') + '</div>';
+  }
   var h = body + wchips +
     '<div class="hero"><div class="lbl">رصيد ' + esc(wLabel(wk)) + ' · ' + esc(monthAr(S.month)) + '</div>' +
       '<div class="big">' + money(L.closing) + '<span>ج.م</span></div>' +
@@ -4432,7 +4444,7 @@ function viewChannels() {
         kpi('منصرف الشهر', money(L.outTotal)) +
         kpi('الرصيد دلوقتي', money(L.closing)) +
       '</div></div>';
-  h += '<div class="sec"><h2>طرق الدفع</h2><div class="card"><div class="tblwrap"><table class="tbl">' +
+  h += sec('pay', 'طرق الدفع', '', '<div class="card"><div class="tblwrap"><table class="tbl">' +
     '<tr><th>طريقة الدفع</th><th>مبيعات</th><th>حركات</th><th>عمولة</th><th>رصيد المحفظة</th></tr>' +
     chs.map(function (c) {
       var moves = num(c.inExtra) - num(c.out);
@@ -4442,18 +4454,19 @@ function viewChannels() {
         '<td class="n ' + ((close != null && close < 0) ? 'amt red' : '') + '">' +
           (close == null ? sgn(c.net) : sgn(close)) + '</td></tr>';
     }).join('') + '</table></div>' +
-    '<p class="tiny">عمود «رصيد المحفظة» هو نفس رقم الكارت فوق لنفس طريقة الدفع. عمود «حركات» هو حركة القناة لوحدها (وارد − صادر) مش الرصيد.</p></div></div>';
+    '<p class="tiny">عمود «رصيد المحفظة» هو نفس رقم الكارت فوق لنفس طريقة الدفع. عمود «حركات» هو حركة القناة لوحدها (وارد − صادر) مش الرصيد.</p></div>');
   var cm = S.chan.moves || [];
-  h += '<div class="sec"><h2>حركات طرق الدفع <span class="more">' + cm.length + '</span></h2><div class="card">' +
+  h += sec('moves', 'حركات طرق الدفع', cm.length, '<div class="card">' +
     (cm.length ? cm.slice(0, 60).map(function (m) {
       var isIn = m.dir === 'in';
       return '<div class="row"><div><div class="nm">' + esc(m.channel) + '</div>' +
         '<div class="sub">' + esc(dateAr(m.date)) + (m.note ? ' · ' + esc(m.note) : '') + '</div>' +
         '<div class="sub"><button class="del" data-rowdel="acctChannelMoveDel|' + esc(m.id) + '">×</button></div></div>' +
         '<div class="amt ' + (isIn ? 'green' : 'red') + '">' + sgn(isIn ? m.amount : -m.amount) + '</div></div>';
-    }).join('') : '<div class="empty">مفيش حركات الشهر ده</div>') + '</div></div>';
-  h += (S.chanLed ? ledgerTable(L, wk, 'chanMoves')
-    : '<div class="sec"><h2>حركة ' + esc(wLabel(wk)) + '</h2><div class="card"><div class="spin"></div></div></div>');
+    }).join('') : '<div class="empty">مفيش حركات الشهر ده</div>') + '</div>');
+  h += sec('ledger:' + wk, 'حركة ' + esc(wLabel(wk)), '',
+    S.chanLed ? ledgerTable(L, wk, 'chanMoves')
+      : '<div class="card"><div class="spin"></div></div>');
   if (S.chanForm) h = topInsert(h, viewChanForm());
   return shell(h);
 }
@@ -6832,6 +6845,16 @@ function bindExtra() {
       toast('مش اتمسحت');
     });
   };
+  document.querySelectorAll('[data-chanfold]').forEach(function (b) {
+    b.onclick = function () {
+      var k = this.getAttribute('data-chanfold');
+      S.chanOpen = S.chanOpen || {};
+      S.chanOpen[k] = !S.chanOpen[k];
+      var y = window.scrollY || window.pageYOffset || 0;
+      render();
+      try { window.scrollTo(0, y); } catch (e) {}
+    };
+  });
   var ac1 = document.getElementById('addChan');
   if (ac1) ac1.onclick = function () { S.chanForm = true; render(); };
   var cc1 = document.getElementById('c_cancel');
