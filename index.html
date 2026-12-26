@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 108;
+var APP_VER = 109;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-26-0915-108';
+var BUILD_ID = 'b-2026-12-26-0925-109';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -4487,7 +4487,7 @@ function viewChannels() {
 function viewChanForm() {
   var chs = (S.chan && S.chan.channels) || [];
   var draft = S.chanDraft || [];
-  var sel = S.chanCh || '';   /* مفيش قناة مختارة تلقائيًا: لازم يختار بنفسه */
+  var curCh = S.chanW || '';   /* القناة المفتوحة فوق — الفورم بيسجل عليها ومفيش اختيار جواه */
   var list = '';
   if (draft.length) {
     list = '<div class="tblwrap"><table class="tbl"><tr><th>النوع</th><th>المبلغ</th><th class="mhide">التاريخ</th><th>ملاحظة</th><th></th></tr>' +
@@ -4503,9 +4503,11 @@ function viewChanForm() {
       '<p class="tiny">' + draft.length + ' حركة مستنية الحفظ على نفس طريقة الدفع.</p>';
   }
   return '<div class="sec"><h2>حركة طريقة دفع</h2><div class="card">' +
-    '<div class="field"><label>طريقة الدفع</label><select class="inp" id="c_ch">' +
-      '<option value=""' + (sel ? '' : ' selected') + '>اختار طريقة الدفع</option>' +
-      chs.map(function (c) { return '<option value="' + esc(c.k) + '"' + (c.k === sel ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="field"><label>الحركة على</label>' +
+      '<div style="border:1px solid ' + (curCh ? '#6b5a2f' : '#b4552d') + ';border-radius:12px;padding:11px 13px;background:#141414">' +
+        '<div class="nm" style="font-size:15px">' + (curCh ? esc(wLabel(curCh)) : 'مفيش طريقة دفع مفتوحة') + '</div>' +
+        '<div class="sub">' + (curCh ? 'التغيير من الشرائح اللي فوق بس' : 'افتح طريقة دفع من فوق الأول') + '</div>' +
+      '</div></div>' +
     '<div class="field"><label>النوع</label><div class="chips">' +
       '<button type="button" data-cdir="in" class="' + (S.chanDir !== 'out' ? 'on' : '') + '">وارد</button>' +
       '<button type="button" data-cdir="out" class="' + (S.chanDir === 'out' ? 'on' : '') + '">منصرف</button>' +
@@ -6889,7 +6891,7 @@ function bindExtra() {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var amt = g('c_amt');
     if (!(Number(amt) > 0)) { toast('اكتب المبلغ'); return; }
-    S.chanCh = g('c_ch');
+    if (!S.chanW) { toast('افتح طريقة دفع من فوق الأول'); return; }
     S.chanDraft = (S.chanDraft || []).concat([{ dir: (S.chanDir === 'out' ? 'out' : 'in'), amount: amt, date: g('c_date') || S.date, note: g('c_note') }]);
     render();
   };
@@ -6906,13 +6908,12 @@ function bindExtra() {
   var cs1 = document.getElementById('c_save');
   if (cs1) cs1.onclick = function () {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
-    var ch = g('c_ch');
+    var ch = S.chanW || '';
     var draft = (S.chanDraft || []).slice();
     var amtNow = g('c_amt');
     if (Number(amtNow) > 0) draft.push({ dir: (S.chanDir === 'out' ? 'out' : 'in'), amount: amtNow, date: g('c_date') || S.date, note: g('c_note') });
     if (!draft.length) { toast('ضيف حركة الأول'); return; }
-    if (!ch) { toast('اختار طريقة الدفع'); return; }
-    S.chanCh = ch;
+    if (!ch) { toast('مفيش طريقة دفع مفتوحة — افتحها من فوق الأول'); return; }
     cs1.disabled = true;
     (function next(i) {
       if (i >= draft.length) {
