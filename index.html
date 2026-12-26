@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 114;
+var APP_VER = 115;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-26-1153-114';
+var BUILD_ID = 'b-2026-12-27-0019-115';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -2825,7 +2825,7 @@ function viewCustForm() {
     '<div class="field"><label>التاريخ</label><input class="inp" id="c_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     (kind === 'settle'
       ? '<p class="tiny">التسوية بتقلل الرصيد المتبقي من غير أي حركة في المحفظة (فلوس اتصرفت بفواتير).</p>'
-      : '<div class="field"><label class="lb">المحفظة *</label><div class="chips wrap">' +
+      : '<div class="field"><label class="lb">المحفظة (للبيان فقط)</label><div class="chips wrap">' +
         WALLETS.filter(function (w) { return w.on; }).map(function (w) {
           return '<button type="button" data-cw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
@@ -5584,7 +5584,6 @@ function bind() {
     var dt = document.getElementById('p_date');
     var pl = { month: S.spPay.month, branch: S.spPay.branch, sup: S.spPay.sup,
                date: (dt && dt.value) || S.spPay.date, wallet: S.spPay.wallet || '' };
-    if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     ps0.disabled = true;
     pl.pre = !!(S.spPay && S.spPay.pre);
     call('acctSupPctPay', pl, function (r) {
@@ -5607,7 +5606,6 @@ function bind() {
     var pl = { sup: g('s_sup'), amount: g('s_amount'), date: g('s_date'), branch: S.branch,
                reason: g('s_reason'), note: g('s_note'), wallet: (S.spForm && S.spForm.wallet) || '' };
     if (!pl.sup) { toast('اختار المشرف'); return; }
-    if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; }
     ss.disabled = true;
     pl.pre = !!(S.spForm && S.spForm.pre);
@@ -5706,7 +5704,6 @@ function bind() {
                branch: S.branch, note: g('t_note'), wallet: (S.tpForm && S.tpForm.wallet) || '' };
     if (!pl.tech) { toast('اختار الفني'); return; }
     if (!String(pl.catText || '').trim()) { toast('اكتب سبب النسبة'); var tci = document.getElementById('t_cat'); if (tci) tci.focus(); return; }
-    if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; }
     ts.disabled = true;
     pl.pre = !!(S.tpForm && S.tpForm.pre);
@@ -5774,7 +5771,6 @@ function bind() {
     var g4 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var q = { worker: g4('av_worker'), amount: g4('av_amount'), date: g4('av_date'), branch: S.branch,
               note: g4('av_note'), wallet: (S.advForm && S.advForm.wallet) || '', pre: !!(S.advForm && S.advForm.pre) };
-    if (!q.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!q.worker) { toast('اختار الموظف'); return; }
     if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
     q.__line = q.worker;
@@ -5789,10 +5785,8 @@ function bind() {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var pl = { worker: g('av_worker'), amount: g('av_amount'), date: g('av_date'), branch: S.branch,
                note: g('av_note'), wallet: (S.advForm && S.advForm.wallet) || '' };
-    if (!pl.wallet) { toast('اختار المحفظة الأول'); return; }
     if (!pl.worker) { toast('اختار الموظف'); return; }
     if (!(Number(pl.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!pl.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
     /* السقف: ٧٠٪ من مستحق الموظف في الشهر — بيتحسب هنا كمان، والسيرفر بيفرضه برضه */
     var capC = advCapOf(pl.worker);
     if (capC && (capC.salary === null || capC.salary === undefined)) {
@@ -5912,7 +5906,6 @@ function bind() {
                     branch: S.branch, note: g('pr_note'), wallet: f.wallet || '',
                     kind: 'dist', id: f.id || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار المحفظة'); return; }
     pfs.disabled = true;
     payload.pre = !!(S.profitForm && S.profitForm.pre);
     call('acctDistSave', payload, function (r) {
@@ -6226,7 +6219,6 @@ function bindExtra() {
     var q = { item: gu('mu_item'), amount: gu('mu_amount'), date: gu('mu_date'),
               branch: S.branch, note: gu('mu_note'), wallet: f2.wallet || '', pre: !!f2.pre };
     if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!q.wallet) { toast('اختار المحفظة'); return; }
     q.__line = q.item || 'تسوية';
     q.__sub = q.note || '';
     cartRows('mustCart').push(q);
@@ -6241,7 +6233,6 @@ function bindExtra() {
     var payload = { item: g('mu_item'), amount: g('mu_amount'), date: g('mu_date'),
                     branch: S.branch, note: g('mu_note'), wallet: f.wallet || '', id: f.id || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار المحفظة'); return; }
     mus.disabled = true;
     payload.pre = !!(S.mustForm && S.mustForm.pre);
     call('acctMustSave', payload, function (r) {
@@ -6282,7 +6273,6 @@ function bindExtra() {
     var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var fa = Number(g('fp_film')) || 0, la = Number(g('fp_labor')) || 0;
     if (!(fa > 0) && !(la > 0)) { toast('اكتب المبلغ'); return; }
-    if (!S.filmPay.wallet) { toast('اختار المحفظة'); return; }
     fps.disabled = true;
     call('acctFilmSettle', { id: S.filmPay.id, filmAmount: fa, laborAmount: la, wallet: S.filmPay.wallet, date: S.date,
       pre: !!S.filmPay.pre, pre2: !!S.filmPay.pre2 }, function (r) {
@@ -6538,7 +6528,6 @@ function bindExtra() {
                     wallet: (S.accbuyForm && S.accbuyForm.wallet) || '' };
     if (!payload.item || payload.item.trim().length < 2) { toast('اكتب البيان'); return; }
     if (!(Number(payload.price) > 0) && !(Number(payload.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
-    if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     abs2.disabled = true;
     payload.pre = !!(S.accbuyForm && S.accbuyForm.pre);
     call('acctAccBuySave', payload, function (r) {
@@ -6674,7 +6663,6 @@ function bindExtra() {
               note: gr('r_note'), wallet: (S.rentForm && S.rentForm.wallet) || '',
               pre: !!(S.rentForm && S.rentForm.pre) };
     if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!q.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     q.__line = q.item || 'إيجار';
     q.__sub = q.note || '';
     cartRows('rentCart').push(q);
@@ -6689,7 +6677,6 @@ function bindExtra() {
                     note: g('r_note'), id: (S.rentForm && S.rentForm.id) || '',
                     wallet: (S.rentForm && S.rentForm.wallet) || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     rs.disabled = true;
     payload.pre = !!(S.rentForm && S.rentForm.pre);
     call('acctRentSave', payload, function (r) {
@@ -6754,7 +6741,6 @@ function bindExtra() {
               wallet: (S.matForm && S.matForm.wallet) || '' };
     if (!q.item || q.item.trim().length < 2) { toast('اكتب البيان'); return; }
     if (!(Number(q.price) > 0) && !(Number(q.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
-    if (!q.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     q.__line = q.item;
     q.__sub = (q.note ? q.note : '') + (Number(q.qty) ? ' · ' + q.qty + ' وحدة' : '');
     cartRows('matCart').push(q);
@@ -6771,7 +6757,6 @@ function bindExtra() {
                     wallet: (S.matForm && S.matForm.wallet) || '' };
     if (!payload.item || payload.item.trim().length < 2) { toast('اكتب البيان'); return; }
     if (!(Number(payload.price) > 0) && !(Number(payload.total) > 0)) { toast('اكتب السعر أو الإجمالي'); return; }
-    if (!payload.wallet) { toast('اختار طريقة الدفع (المحفظة)'); return; }
     ms.disabled = true;
     payload.pre = !!(S.matForm && S.matForm.pre);
     call('acctMatSave', payload, function (r) {
@@ -6800,7 +6785,6 @@ function bindExtra() {
               branch: S.branch, supplier: g5('p_supplier'), note: g5('p_note'),
               wallet: (S.purForm && S.purForm.wallet) || '', pre: !!(S.purForm && S.purForm.pre) };
     if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!q.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
     q.__line = (q.item ? q.item : 'مشتريات') + (q.supplier ? ' · ' + q.supplier : '');
     q.__sub = q.note || '';
     cartRows('purCart').push(q);
@@ -6815,13 +6799,12 @@ function bindExtra() {
                     branch: S.branch, supplier: g('p_supplier'), note: g('p_note'),
                     wallet: (S.purForm && S.purForm.wallet) || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار المحفظة اللي دفعت'); return; }
     ps.disabled = true;
     payload.pre = !!(S.purForm && S.purForm.pre);
     call('acctPurchaseSave', payload, function (r) {
       ps.disabled = false;
       if (r && r.ok) { S.purForm = null; toast('اتحفظ ✓ ونزل منصرف في دفتر ' + wLabel(payload.wallet)); loadPurchases(); return; }
-      if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت'); return; }
+      if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت (للبيان)'); return; }
       toast(r && r.error === 'not_rec' ? 'اليوم ده مش مسجل في الحسابات — سجّله الأول' : 'مش اتحفظ. جرب تاني');
     });
   };
@@ -6946,7 +6929,7 @@ function bindExtra() {
     var payload = { person: g('a_person'), kind: g('a_kind'), dir: (S.accDir === 'due' ? 'due' : 'paid'), amount: g('a_amt'),
                     date: g('a_date'), note: g('a_note'), wallet: (S.accForm && S.accForm.wallet) || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (payload.dir === 'paid' && !payload.wallet) { toast('اختار المحفظة اللي دفعت منها'); return; }
+    if (payload.dir === 'paid' && !payload.wallet) { toast('اختار المحفظة اللي دفعت (للبيان) منها'); return; }
     as2.disabled = true;
     payload.pre = !!(S.accForm && S.accForm.pre);
     call('acctPersonMoveSave', payload, function (r) {
@@ -6956,7 +6939,7 @@ function bindExtra() {
         toast(payload.dir === 'paid' ? ('اتحفظ ✓ ونزل منصرف في دفتر ' + wLabel(payload.wallet)) : 'اتحفظ ✓ (استحقاق، مفيش فلوس اتحركت)');
         loadAccounts(); return;
       }
-      if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت منها'); return; }
+      if (r && r.error === 'wallet') { toast('اختار المحفظة اللي دفعت (للبيان) منها'); return; }
       toast('مش اتحفظ');
     });
   };
