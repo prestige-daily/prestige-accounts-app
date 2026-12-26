@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 107;
+var APP_VER = 108;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-25-2250-107';
+var BUILD_ID = 'b-2026-12-26-0915-108';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1792,11 +1792,14 @@ function viewExpForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="f_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="f_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="f_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
-    '<div class="field"><label class="lb">مصدر الدفع *</label><div class="chips wrap">' +
-      '<button type="button" data-ew="rev" class="' + (f.wallet === 'rev' ? 'on' : '') + '" style="border-color:#d4af37">من إيراد اليوم</button>' +
+    '<div class="field"><label class="lb">مصدر الدفع *</label>' +
+      (f.wallet ? '' : '<p class="tiny" style="color:#e08a5f;margin:0 0 6px">مطلوب — اختار المصدر بنفسك. الحفظ مش هيكمل من غير اختيار.</p>') +
+      '<div class="chips wrap">' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-ew="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
-      }).join('') + '</div>' +
+      }).join('') +
+      '<button type="button" data-ew="rev" class="' + (f.wallet === 'rev' ? 'on' : '') + '"' + (f.wallet === 'rev' ? ' style="border-color:#d4af37"' : '') + '>من إيراد اليوم</button>' +
+      '</div>' +
       '<p class="tiny"><b style="color:#d4af37">من إيراد اليوم</b> = الموظف صرف المصروف من الإيراد نفسه قبل ما يسلّم. ' +
         'المصروف بيتسجل وبيتحسب تكلفة في الميزان، بس <b>مش بينزل من أي خزنة ولا طريقة دفع</b>. ' +
         'أي مصدر تاني بينزل حركة خارجة في طريقة الدفع اللي تختارها — مرة واحدة.</p></div>' +
@@ -5842,7 +5845,7 @@ function bind() {
     p2.__sub = (p2.wallet === 'rev' ? 'من إيراد اليوم · مفيش حركة في أي خزنة' : ('دفعها: ' + wLabel(p2.wallet))) +
                (p2.paidBy ? ' · ' + p2.paidBy : '') + (p2.pre ? ' · مسجّل قبل كده' : '');
     cartRows('expCart').push(p2);
-    S.expForm = { cat: (S.expForm && S.expForm.cat) || '', date: p2.date, wallet: p2.wallet };
+    S.expForm = { cat: (S.expForm && S.expForm.cat) || '', date: p2.date, wallet: '' };
     toast('اتضاف للسلة (' + cartCount('expCart') + ')');
     render();
   };
