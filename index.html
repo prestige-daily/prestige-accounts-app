@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 110;
+var APP_VER = 111;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-26-0943-110';
+var BUILD_ID = 'b-2026-12-26-1055-111';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -1792,14 +1792,14 @@ function viewExpForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="f_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="f_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="f_note" value="' + esc(f.note || '') + '" placeholder="تفاصيل"></div>' +
-    '<div class="field"><label class="lb">مصدر الدفع *</label>' +
-      (f.wallet ? '' : '<p class="tiny" style="color:#e08a5f;margin:0 0 6px">مطلوب — اختار المصدر بنفسك. الحفظ مش هيكمل من غير اختيار.</p>') +
+    '<div class="field"><label class="lb">الحركة دي منين (اختياري)</label>' +
       '<div class="chips wrap">' +
+      '<button type="button" data-ew="" class="' + (!f.wallet ? 'on' : '') + '">بدون قناة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-ew="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') +
-      '<button type="button" data-ew="rev" class="' + (f.wallet === 'rev' ? 'on' : '') + '"' + (f.wallet === 'rev' ? ' style="border-color:#d4af37"' : '') + '>من إيراد اليوم</button>' +
       '</div>' +
+      '<p class="tiny">المصروف تكلفة في قائمة الدخل سواء اخترت قناة أو لأ. الاختيار ده إرشادي بس للتقارير — مفيش ربط ولا مطابقة ولا أي حركة على القناة.</p>' +
       '<p class="tiny"><b style="color:#d4af37">من إيراد اليوم</b> = الموظف صرف المصروف من الإيراد نفسه قبل ما يسلّم. ' +
         'المصروف بيتسجل وبيتحسب تكلفة في الميزان، بس <b>مش بينزل من أي خزنة ولا طريقة دفع</b>. ' +
         'أي مصدر تاني بينزل حركة خارجة في طريقة الدفع اللي تختارها — مرة واحدة.</p></div>' +
@@ -5405,7 +5405,7 @@ function bind() {
       else if (S.screen === 'partners') loadPartners();
       else { loadReport(); } } }; }
   var ae = document.getElementById('addExp');
-  if (ae) ae.onclick = function () { S.expForm = { cat: (S.cats && S.cats[0] && S.cats[0].k) || '', date: S.date, wallet: '' }; render(); };
+  if (ae) ae.onclick = function () { S.expForm = { cat: (S.cats && S.cats[0] && S.cats[0].k) || '', date: S.date, wallet: '', link: true }; render(); };
   document.querySelectorAll('[data-ew]').forEach(function (b) {
     b.onclick = function () {
       if (!S.expForm) return;
@@ -5842,9 +5842,8 @@ function bind() {
                pre: !!(S.expForm && S.expForm.pre) };
     if (!String(p2.catText || '').trim()) { toast('اكتب البند الأول'); return; }
     if (!(Number(p2.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!p2.wallet) { toast('اختار مصدر الدفع'); return; }
     p2.__line = String(p2.catText).trim();
-    p2.__sub = (p2.wallet === 'rev' ? 'من إيراد اليوم · مفيش حركة في أي خزنة' : ('دفعها: ' + wLabel(p2.wallet))) +
+    p2.__sub = (p2.wallet ? ('قناة: ' + wLabel(p2.wallet)) : 'بدون قناة') +
                (p2.paidBy ? ' · ' + p2.paidBy : '') + (p2.pre ? ' · مسجّل قبل كده' : '');
     cartRows('expCart').push(p2);
     S.expForm = { cat: (S.expForm && S.expForm.cat) || '', date: p2.date, wallet: '' };
@@ -5861,7 +5860,6 @@ function bind() {
       return;
     }
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (!payload.wallet) { toast('اختار مصدر الدفع'); return; }
     fs.disabled = true;
     call('acctExpenseAdd', payload, function (r) {
       fs.disabled = false;
