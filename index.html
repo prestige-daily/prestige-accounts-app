@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 115;
+var APP_VER = 116;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-27-0019-115';
+var BUILD_ID = 'b-2026-12-27-2318-116';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3582,9 +3582,24 @@ function ledgerTable(L, walletKey, secId, foldMap, foldKey) {
                    '<span dir="ltr">' + fmt(x.rate) + '</span>٪) من إجمالي <span dir="ltr">' + fmt(x.gross) + '</span>' +
                    (x.oldRate != null ? ' — نسبة قديمة <span dir="ltr">' + fmt(x.oldRate) + '</span>٪' : '') + '</span>';
         }
+        /* كل حركة في دفتر القناة تتعدل وتتمسح — في كل المحافظ:
+           اليدوية على نفسها · الجاية من «طرق الدفع» من سجلها · الجاية من
+           تاب تاني بتتمسح من تابها الأصلي عشان مايفضلش أثر مزدوج. */
+        var rowBtns = '';
+        var ledDel = { manual: 'acctCashMoveDel', chanmove: 'acctChannelMoveDel', exp: 'acctExpenseDel',
+                       adv: 'acctAdvanceDel', pur: 'acctPurchaseDel', dist: 'acctDistDel' }[x.source] || '';
+        if (x.source === 'manual') {
+          rowBtns = ' <button class="editbtn" data-editcash="' + esc(x.id) + '">تعديل</button><button class="del" data-delcash="' + esc(x.id) + '">×</button>';
+        } else if (x.source === 'chanmove' && x.ref) {
+          rowBtns = ' <button class="editbtn" data-editch="' + esc(x.id) + '">تعديل</button><button class="del" data-delch="' + esc(x.id) + '">×</button>';
+        } else if (ledDel || x.source === 'exp' || x.source === 'adv') {
+          rowBtns = ((x.source === 'exp' || x.source === 'adv')
+                      ? ' <button class="editbtn" data-editleg="' + esc(x.id) + '">تعديل</button>' : '') +
+                    (ledDel ? '<button class="del" data-delledger="' + esc(x.id) + '">×</button>' : '');
+        }
         return '<tr><td class="cn">' + esc(dShort(x.date)) + '</td>' +
           '<td class="cd">' + esc(label) +
-            (x.source === 'manual' ? ' <button class="editbtn" data-editcash="' + esc(x.id) + '">تعديل</button><button class="del" data-delcash="' + esc(x.id) + '">×</button>' : '') +
+            rowBtns +
             cmLine +
             '<span class="tags">' + tags + '</span></td>' +
           '<td class="cn"><span class="green">' + (isIn ? fmt(x.amount) : '') + '</span></td>' +
@@ -6057,11 +6072,16 @@ function bind() {
     if (!String(note).trim()) { toast('اكتب البيان'); return; }
     cms.disabled = true;
     var editing = f.id || '';
-    call(editing ? 'acctCashMoveEdit' : 'acctCashMoveSave',
-         editing ? { id: editing, date: date, kind: f.kind || 'in', amount: amount, note: note }
-                 : { date: date, branch: S.branch, kind: f.kind || 'in', amount: amount, note: note, wallet: S.wallet }, function (r) {
+    var chanId = f.chanId || '';
+    var route = chanId ? 'acctChannelMoveSave' : (editing ? 'acctCashMoveEdit' : 'acctCashMoveSave');
+    var payload = chanId
+      ? { id: chanId, date: date, branch: S.branch, channel: (f.chanKey || S.wallet),
+          dir: ((f.kind || 'in') === 'out') ? 'out' : 'in', amount: amount, note: note }
+      : (editing ? { id: editing, date: date, kind: f.kind || 'in', amount: amount, note: note }
+                 : { date: date, branch: S.branch, kind: f.kind || 'in', amount: amount, note: note, wallet: S.wallet });
+    call(route, payload, function (r) {
       cms.disabled = false;
-      if (r && r.ok) { S.cashForm = null; S.date = date; S.focusMoves = 'cashMoves'; toast(editing ? 'اتعدلت الحركة ✓' : 'اتحفظت الحركة ✓'); loadCash(); return; }
+      if (r && r.ok) { S.cashForm = null; S.date = date; S.focusMoves = 'cashMoves'; toast(editing || chanId ? 'اتعدلت الحركة ✓' : 'اتحفظت الحركة ✓'); cacheClear(); loadForScreen(); return; }
       toast(r && r.error === 'note' ? 'اكتب البيان' : 'مش اتحفظت');
     });
   };
@@ -6072,6 +6092,73 @@ function bind() {
       call('acctCashMoveDel', { id: id }, function (r) {
         if (r && r.ok) { toast('اتلغت ✓'); loadCash(); return; }
         toast('مش اتحذفت');
+      });
+    };
+  });
+  /* حركة القناة (طرق الدفع): التعديل والحذف من سجلها الأصلي، وحركة المحفظة بتتزامن معاها */
+  function findMove_(id) {
+    var one = null;
+    ((S.cash && S.cash.rows) || []).forEach(function (x) { if (String(x.id) === String(id)) one = x; });
+    if (!one && S.chanLed && S.chanLed.ledger) {
+      (S.chanLed.ledger.rows || []).forEach(function (x) { if (String(x.id) === String(id)) one = x; });
+    }
+    return one;
+  }
+  document.querySelectorAll('[data-editch]').forEach(function (b) {
+    b.onclick = function () {
+      var one = findMove_(this.getAttribute('data-editch'));
+      if (!one || !one.ref) { toast('الحركة مش موجودة'); return; }
+      S.cashForm = { chanId: one.ref, chanKey: one.wallet || S.wallet,
+                     kind: one.kind === 'out' ? 'out' : 'in', amount: one.amount,
+                     note: one.note || '', date: one.date };
+      render();
+    };
+  });
+  document.querySelectorAll('[data-delch]').forEach(function (b) {
+    b.onclick = function () {
+      var one = findMove_(this.getAttribute('data-delch'));
+      if (!one || !one.ref) { toast('الحركة مش موجودة'); return; }
+      if (!confirm('تحذف الحركة دي من دفتر ' + wLabel(one.wallet || S.wallet) +
+                   ' ومن حركات طرق الدفع؟ الرصيد هيتظبط عليها، ومفيش تاب تاني هيتأثر.')) return;
+      call('acctChannelMoveDel', { id: one.ref }, function (r) {
+        if (r && r.ok) { toast('اتحذفت ✓'); cacheClear(); loadForScreen(); return; }
+        toast('مش اتحذفت — ' + errTxt(r));
+      });
+    };
+  });
+  /* حركة جاية من تاب تاني (مصروف · سلفة · مشتريات · توزيع): تتعدل وتتمسح من تابها */
+  document.querySelectorAll('[data-delledger]').forEach(function (b) {
+    b.onclick = function () {
+      var one = findMove_(this.getAttribute('data-delledger'));
+      if (!one) { toast('الحركة مش موجودة'); return; }
+      var srcName = { exp: 'المصروفات', adv: 'السلف', pur: 'المشتريات', dist: 'توزيع الأرباح' }[one.source] || 'تابها';
+      var route = { exp: 'acctExpenseDel', adv: 'acctAdvanceDel', pur: 'acctPurchaseDel', dist: 'acctDistDel' }[one.source] || '';
+      if (!route) { toast('الحركة دي مربوطة بـ' + srcName + ' — تتشال من هناك'); return; }
+      if (!confirm('تحذف الحركة دي؟ هتتشال من دفتر ' + wLabel(one.wallet || S.wallet) +
+                   ' ومن تاب ' + srcName + ' كمان. الحذف نهائي.')) return;
+      call(route, { id: one.ref || one.id }, function (r) {
+        if (r && r.ok) { toast('اتحذفت ✓'); cacheClear(); loadForScreen(); return; }
+        toast('مش اتحذفت — ' + errTxt(r));
+      });
+    };
+  });
+  document.querySelectorAll('[data-editleg]').forEach(function (b) {
+    b.onclick = function () {
+      var one = findMove_(this.getAttribute('data-editleg'));
+      if (!one || !one.ref) { toast('الحركة مش موجودة'); return; }
+      var tab = one.source === 'adv' ? 'adv' : 'exp';
+      var rows = editRowsOf(tab), has = false;
+      rows.forEach(function (x) { if (String(x.id) === String(one.ref)) has = true; });
+      if (has) { openEdit(tab, one.ref); return; }
+      toast('بجهز التعديل…');
+      call(tab === 'adv' ? 'acctAdvances' : 'acctExpenses', { month: S.month, branch: S.branch }, function (r) {
+        if (r && r.ok) {
+          if (tab === 'adv') S.adv = r; else S.exp = r;
+          if (tab === 'adv' && r.people && r.people.length) S.advPeople = r.people;
+          openEdit(tab, one.ref);
+          return;
+        }
+        toast('مش قادر أفتح التعديل');
       });
     };
   });
