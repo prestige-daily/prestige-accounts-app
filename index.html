@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 117;
+var APP_VER = 119;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-28-0037-117';
+var BUILD_ID = 'b-2026-12-28-0101-119';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3651,7 +3651,10 @@ function viewCash() {
         (num(L.inComm) ? kpi('عمولة الحركات اليدوية', money(num(L.inComm))) : '') +
       '</div></div>';
 
-  if (c.feeOn) {
+  /* بلوك العمولة يظهر بس لو القناة فعلاً عليها عمولة (فوري 1.5٪ · فاليو 1٪ · أمان 1٪).
+     كريدي أجريكول بنك — نسبته 0، فمفيش بلوك عمولة خالص، بس خانة النسبة تفضل
+     موجودة في «إعدادات القناة» عشان لو حب يغيّرها. */
+  if (c.feeOn && num(c.fee) > 0) {
     /* عمولة المحفظة: الإجمالي اللي جاي من برنامج الموظفين، العمولة، والصافي اللي نزل فعلاً */
     h += csec('fee', 'عمولة ' + esc(wLabel(S.wallet)), '', '<div class="card">' +
       '<div class="kpis k4">' +
@@ -3665,6 +3668,14 @@ function viewCash() {
       '<p class="tiny">النسبة بتتطبق على الأيام اللي بتتسجل بعد كده. الأيام اللي اتسجلت قبل كده فاضلة بنسبتها وأرقامها — النسبة القديمة محفوظة على كل حركة' +
         (num(L.staleDays) > 0 ? '، وفي <span dir="ltr">' + fmt(L.staleDays) + '</span> يوم في الشهر ده محسوب بنسبة قديمة' : '') +
         '. العمولة بتتخصم من رقم فوري، واللي بيدخل الدفتر هو الصافي.</p>' +
+    '</div>');
+  } else if (c.feeOn) {
+    h += csec('fee', 'إعدادات ' + esc(wLabel(S.wallet)), '', '<div class="card">' +
+      '<div class="field"><label class="lb">نسبة العمولة ٪</label>' +
+        '<input class="inp" id="fee_rate" inputmode="decimal" value="' + esc(String(c.fee)) + '"></div>' +
+      '<button class="ghost" id="fee_save">حفظ النسبة</button>' +
+      '<p class="tiny">' + esc(wLabel(S.wallet)) + ' من غير عمولة (0٪) — مفيش عمولة بتتحسب ومفيش صافي بيتخصم منها. ' +
+        'لو حبيت تحط نسبة، اكتبها هنا واحفظ.</p>' +
     '</div>');
   }
 
@@ -3706,8 +3717,9 @@ function viewCash() {
       cart.forEach(function (r) { if (r.kind === 'out') cout += num(r.amount); else cin += num(r.amount); });
       cartHtml = '<div class="sec"><h2>قبل الحفظ <span class="more">' + cart.length + '</span></h2><div class="card">' +
         cart.map(function (r, i) {
-          return '<div class="row"><div><div class="nm">' + (r.kind === 'out' ? 'منصرف' : 'وارد') + ' · ' + money(r.amount) + '</div>' +
-            '<div class="sub">' + esc(r.note) + ' · ' + esc(dateAr(r.date)) + '</div></div>' +
+          return '<div class="row"><div><div class="nm">' + (r.kind === 'out' ? 'منصرف' : 'وارد') + ' · ' + money(r.amount) +
+            ' <span class="pill gray">لسه ما اتحفظش</span></div>' +
+            '<div class="sub">' + esc(r.note) + ' · ' + esc(dateAr(r.date)) + ' · ' + esc(wLabel(S.wallet)) + '</div></div>' +
             '<div class="chips"><button class="editbtn" data-cartdel="' + i + '">شيل</button></div></div>';
         }).join('') +
         '<div class="row"><div class="nm">الإجمالي</div><div class="val" dir="ltr">وارد ' + fmt(cin) + ' − منصرف ' + fmt(cout) + ' = ' + fmt(cin - cout) + '</div></div>' +
@@ -4512,11 +4524,18 @@ function viewChanForm() {
         return { x: x, i: i };
       }).sort(function (a, b) { return b.i - a.i; }).map(function (o) {
         var x = o.x;
-        return '<tr><td>' + (x.dir === 'in' ? 'وارد' : 'صادر') + '</td>' +
+        return '<tr><td>' + (x.dir === 'in' ? 'وارد' : 'صادر') +
+          ' <span class="pill gray">لسه ما اتحفظش</span></td>' +
           '<td class="n">' + fmt(x.amount) + '</td><td class="n mhide">' + esc(x.date) + '</td>' +
           '<td class="cd">' + esc(x.note || '—') + '<span class="mdate">' + esc(x.date) + '</span></td>' +
           '<td><button class="del" data-rmchan="' + o.i + '">×</button></td></tr>';
       }).join('') + '</table></div>' +
+      (function () {
+        var di = 0, dout = 0;
+        draft.forEach(function (x) { if (x.dir === 'in') di += num(x.amount); else dout += num(x.amount); });
+        return '<div class="row"><div class="nm">إجمالي اللي مستني الحفظ</div>' +
+          '<div class="val" dir="ltr">وارد ' + fmt(di) + ' − صادر ' + fmt(dout) + ' = ' + fmt(di - dout) + '</div></div>';
+      })() +
       '<p class="tiny">' + draft.length + ' حركة مستنية الحفظ على نفس طريقة الدفع.</p>';
   }
   return '<div class="sec"><h2>حركة طريقة دفع</h2><div class="card">' +
