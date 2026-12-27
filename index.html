@@ -424,10 +424,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 116;
+var APP_VER = 117;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-27-2318-116';
+var BUILD_ID = 'b-2026-12-28-0037-117';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -3592,6 +3592,8 @@ function ledgerTable(L, walletKey, secId, foldMap, foldKey) {
           rowBtns = ' <button class="editbtn" data-editcash="' + esc(x.id) + '">تعديل</button><button class="del" data-delcash="' + esc(x.id) + '">×</button>';
         } else if (x.source === 'chanmove' && x.ref) {
           rowBtns = ' <button class="editbtn" data-editch="' + esc(x.id) + '">تعديل</button><button class="del" data-delch="' + esc(x.id) + '">×</button>';
+        } else if (x.source === 'day') {
+          rowBtns = ' <button class="editbtn" data-editday="' + esc(x.date) + '">تعديل</button><button class="del" data-delday="' + esc(x.id) + '">×</button>';
         } else if (ledDel || x.source === 'exp' || x.source === 'adv') {
           rowBtns = ((x.source === 'exp' || x.source === 'adv')
                       ? ' <button class="editbtn" data-editleg="' + esc(x.id) + '">تعديل</button>' : '') +
@@ -6160,6 +6162,33 @@ function bind() {
         }
         toast('مش قادر أفتح التعديل');
       });
+    };
+  });
+  /* حركة اليوم المسجل: المسح بيرجّع خانة اليوم في القناة دي صفر — اليوم يبان ناقص توزيع */
+  document.querySelectorAll('[data-delday]').forEach(function (b) {
+    b.onclick = function () {
+      var one = findMove_(this.getAttribute('data-delday'));
+      if (!one) { toast('الحركة مش موجودة'); return; }
+      if (!confirm('هتتشال الحركة من دفتر القناة و توزيع اليوم هيرجع صفر — اليوم هيبان ناقص توزيع.')) return;
+      var fld = { cash: 'netCash', fawry: 'fawry', valu: 'valu', credit: 'credit', amaan: 'amaan' }[one.wallet || S.wallet] || '';
+      if (!fld) { toast('المحفظة مش معروفة'); return; }
+      var d = String(one.ref || one.date).split('#')[0];
+      call('acctDayRevEdit', { date: d, branch: S.branch, field: fld, value: 0, note: 'مسح حركة اليوم من دفتر القناة' }, function (r) {
+        if (r && r.ok) {
+          toast('اتحذفت — اليوم بقى ناقص توزيع ' + money(one.amount));
+          cacheClear(); loadForScreen();
+          if (typeof loadBal === 'function') loadBal(S.branch);
+          return;
+        }
+        toast('مش اتحذفت — ' + errTxt(r));
+      });
+    };
+  });
+  document.querySelectorAll('[data-editday]').forEach(function (b) {
+    b.onclick = function () {
+      var d = this.getAttribute('data-editday');
+      if (typeof revEditOpen === 'function') { revEditOpen(d); return; }
+      toast('افتح «إيراد الأيام» وعدّل اليوم من هناك');
     };
   });
 }
