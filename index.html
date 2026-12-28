@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 121;
+var APP_VER = 122;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-28-1656-121';
+var BUILD_ID = 'b-2026-12-28-1725-122';
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -2489,6 +2489,7 @@ function viewProtFilms() {
           line('نوع فيلم الحماية', esc(x.filmType || '—')) +
           line('المورد', esc(x.supplier || '—')) +
           line('الضمان', esc(x.warranty || '—')) +
+          line('سعر البيع', fmt(x.sale)) +
           line('طريقة الدفع (البيع)', esc(x.methodLabel)) +
           line('سعر فيلم الحماية', fmt(x.filmCost)) +
           line('المدفوع منه', fmt(x.filmPaid) + (x.filmMethodLabel ? ' · ' + esc(x.filmMethodLabel) : '')) +
@@ -2548,7 +2549,8 @@ function viewProtFilmForm() {
     '<div class="two"><div class="field"><label>اسم العميل</label><input class="inp" id="pfx_cust" value="' + esc(f.customer || '') + '" placeholder="اسم العميل"></div>' +
     '<div class="field"><label>رقم التليفون</label><input class="inp" id="pfx_phone" inputmode="tel" value="' + esc(f.phone || '') + '" placeholder="01xxxxxxxxx"></div></div>' +
     '<div class="field"><label>نوع السيارة</label><input class="inp" id="pfx_car" value="' + esc(f.car || '') + '" placeholder="نوع السيارة"></div>' +
-    '<div class="field"><label>المورد</label><input class="inp" id="pfx_sup" value="' + esc(f.supplier || '') + '" placeholder="اسم مورد فيلم الحماية"></div>' +
+    '<div class="two"><div class="field"><label>سعر البيع</label><input class="inp" id="pfx_sale" inputmode="decimal" value="' + esc(num(f.sale) || '') + '" placeholder="0"></div>' +
+    '<div class="field"><label>المورد</label><input class="inp" id="pfx_sup" value="' + esc(f.supplier || '') + '" placeholder="اسم مورد فيلم الحماية"></div></div>' +
     '<div class="two"><div class="field"><label>سعر فيلم الحماية</label><input class="inp" id="pfx_fcost" inputmode="decimal" value="' + esc(f.filmCost || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>المدفوع منه</label><input class="inp" id="pfx_fpaid" inputmode="decimal" value="' + esc(f.filmPaid || '') + '" placeholder="0"></div></div>' +
     '<div class="field"><label class="lb">طريقة دفع الفيلم</label><div class="chips wrap">' + wchips('data-pfx-fm', f.filmMethod || '') + '</div></div>' +
@@ -2564,7 +2566,7 @@ function viewProtFilmForm() {
       '). لو غيّرت الرقم بيتحفظ مانيوال' +
       (f.fitSrc === 'manual' ? ' — <a href="#" id="pfx_fitreset" style="color:#d4af37">رجّع لرقم التشغيل</a>' : '') + '.</p>' +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="pfx_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
-    '<p class="tiny">الصفر مسموح: سعر الفيلم أو المصنعية ممكن يكون ٠ من غير أي تحذير. المتبقي بيتحسب لوحده: السعر − المدفوع. القناة إرشادية للبيان بس — لو اخترت «بدون قناة» السطر بيتحفظ عادي ومفيش أي حركة بتتعمل في أي محفظة.</p>' +
+    '<p class="tiny">سعر البيع مرجع للمكسب بس: مش بيدخل أي خزنة، ومش بيعمل أي حركة على أي قناة، ومش بيدخل في «المفروض» ولا في الميزان. المكسب = سعر البيع − سعر الفيلم − المصنعية − حل وتركيب − العمولة. الصفر مسموح، والمتبقي بيتحسب لوحده: السعر − المدفوع. القناة إرشادية للبيان بس — لو اخترت «بدون قناة» السطر بيتحفظ عادي ومفيش أي حركة بتتعمل في أي محفظة.</p>' +
     '<button class="primary" id="pfx_save">حفظ البيانات</button>' +
     '<button class="ghost" id="pfx_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
     (f.saved ? '<button class="ghost" id="pfx_del" style="width:100%;margin-top:8px;border-color:#b4552d;color:#e08a5f">مسح البيانات</button>' : '') +
@@ -6463,7 +6465,8 @@ function bindExtra() {
     var g6 = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var f6 = S.protFilmForm || {};
     var q = { date: f6.date, branch: f6.branch, jobId: f6.jobId, line: f6.line, customer: f6.customer,
-              phone: f6.phone, car: f6.car, service: f6.service, sale: f6.sale, method: f6.method,
+              phone: f6.phone, car: f6.car, service: f6.service,
+              sale: (document.getElementById('pfx_sale') ? g6('pfx_sale') : (f6.sale || '')), method: f6.method,
               filmType: g6('pfx_type'), warranty: g6('pfx_war'), supplier: g6('pfx_sup'),
               filmCost: g6('pfx_fcost'), filmPaid: g6('pfx_fpaid'), filmMethod: f6.filmMethod || '',
               labor: g6('pfx_labor'), laborPaid: g6('pfx_lpaid'), laborMethod: f6.laborMethod || '',
@@ -6489,7 +6492,8 @@ function bindExtra() {
     var f = S.protFilmForm || {};
     var payload = { date: f.date, branch: f.branch, jobId: f.jobId, line: f.line,
                     customer: (g('pfx_cust') || f.customer || ''), phone: (g('pfx_phone') || f.phone || ''),
-                    car: (g('pfx_car') || f.car || ''), service: f.service, sale: f.sale, method: f.method,
+                    car: (g('pfx_car') || f.car || ''), service: f.service,
+                    sale: (document.getElementById('pfx_sale') ? g('pfx_sale') : (f.sale || '')), method: f.method,
                     filmType: g('pfx_type'), warranty: g('pfx_war'), supplier: g('pfx_sup'),
                     filmCost: g('pfx_fcost'), filmPaid: g('pfx_fpaid'), filmMethod: f.filmMethod || '',
                     labor: g('pfx_labor'), laborPaid: g('pfx_lpaid'), laborMethod: f.laborMethod || '',
