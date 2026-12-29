@@ -881,6 +881,17 @@
     }
     if (m === 'acctCashMoveSave' || m === 'acctCashMoveDel') return { ok: true };
     if (m === 'acctWalletFeeSave') return { ok: true, wallet: p.wallet, rate: Number(p.rate) };
+    /* ميزان الفرع في المعاينة: أرقام متسقة عشان الشريط يبان زي البرنامج الحقيقي
+       (كان ناقص فالمعاينة كانت بتطلع «مش قادر أحسب دلوقتي» — وده خطأ معاينة مش البرنامج) */
+    if (m === 'acctBalance') {
+      var revM = 8000, walM = 8000;
+      return { ok: true, month: p.month, branch: p.branch, revenue: revM, wallets: walM, cost: 0,
+               comm: 0, chanComm: 0, dayComm: 0, seed: 0, owed: 0, owedLines: [], filmOwed: 0,
+               costPaid: 0, revExpPaid: 0, advOut: 0, inComm: 0, outTotal: 0,
+               expReg: 0, purReg: 0, rentReg: 0, matReg: 0, filmReg: 0, dedReg: 0,
+               result: revM, expected: revM, sum: walM, diff: 0, diffRaw: 0, balanced: true,
+               gap: 0, gapDays: [], walletsDetail: [] };
+    }
     return { ok: false, error: 'mock_missing' };
   };
 })();
