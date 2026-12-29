@@ -424,7 +424,7 @@ function balAfter(m, r) {
 var APP_VER = 124;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-29-1150-124';
+var BUILD_ID = 'b-2026-12-29-1825-124';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -891,7 +891,7 @@ var TABS = [
 /* القايمة الجانبية: كل التابات في درج، مجموعات مفهومة، والتاب الحالي متحدد.
    لما تكون متوقفة مفيش أي حاجة فوق الشاشة، فشريط الميزان بيفضل ظاهر. */
 var NAV_GROUPS = [
-  { t: 'الإيراد والتحصيل', items: ['rev', 'cash', 'channels', 'protfilms'] },
+  { t: 'الإيراد والتحصيل', items: ['rev', 'channels', 'protfilms'] },
   { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
   { t: 'الفنيين والمشرفين', items: ['techpct', 'suppct', 'supday', 'payroll'] },
   { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon', 'export'] },
@@ -4470,7 +4470,8 @@ function loadOpening() {
 function viewChannels() {
   var body = '<div class="chips wrap"><button class="ghost" id="monthBtn" style="border-radius:999px;padding:9px 16px">' + esc(monthAr(S.month)) + '</button>' +
     '<input type="month" id="monthIn" class="inp" style="display:none" value="' + esc(S.month) + '">' +
-    '<button class="ghost" id="addChan" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">+ حركة</button></div>' +
+    '<button class="ghost" id="addChan" style="border-radius:999px;padding:9px 16px;border-color:#d4af37;color:#d4af37">+ حركة</button>' +
+    (((S.chanW || 'fawry') === 'cash') ? '<button class="ghost" id="closeCash" style="border-radius:999px;padding:9px 16px">جرد الخزينة</button>' : '') + '</div>' +
     branchChips();
   if (!S.chan) return shell(body + '<div class="spin"></div>');
   if (S.chan.ok === false) return shell(body + '<div class="empty">مش قادر أجيب طرق الدفع<br>' + esc(S.chan.error || '') + '</div>');
@@ -4512,6 +4513,14 @@ function viewChannels() {
           (close == null ? sgn(c.net) : sgn(close)) + '</td></tr>';
     }).join('') + '</table></div>' +
     '<p class="tiny">عمود «رصيد المحفظة» هو نفس رقم الكارت فوق لنفس طريقة الدفع. عمود «حركات» هو حركة القناة لوحدها (وارد − صادر) مش الرصيد.</p></div>');
+  /* نسبة عمولة القناة المفتوحة — كانت في الخزينة، وبقت هنا مع باقي شغل المحافظ */
+  var curCh2 = null, ci2;
+  for (ci2 = 0; ci2 < chs.length; ci2++) if (String(chs[ci2].k) === String(wk)) curCh2 = chs[ci2];
+  h += sec('fee', 'إعدادات ' + esc(wLabel(wk)), '', '<div class="card">' +
+    '<div class="field"><label class="lb">نسبة العمولة ٪</label>' +
+      '<input class="inp" id="chan_fee_rate" inputmode="decimal" value="' + esc(String(curCh2 ? curCh2.fee : 0)) + '"></div>' +
+    '<button class="primary" id="chan_fee_save">حفظ النسبة</button>' +
+    '<p class="tiny">النسبة بتتطبق على الأيام اللي بتتسجل بعد كده. الأيام اللي اتسجلت قبل كده فاضلة بنسبتها وأرقامها.</p></div>');
   var cm = S.chan.moves || [];
   h += sec('moves', 'حركات طرق الدفع', cm.length, '<div class="card">' +
     (cm.length ? cm.slice(0, 60).map(function (m) {
@@ -5083,7 +5092,7 @@ function render() {
     : S.screen === 'channels' ? viewChannels()
     : S.screen === 'accounts' ? viewAccounts()
     : S.screen === 'payroll' ? viewPayroll()
-    : S.screen === 'cash' ? viewCash()
+    : S.screen === 'cash' ? viewChannels()
     : S.screen === 'partners' ? viewPartners()
     : S.screen === 'profit' ? viewProfit()
     : S.screen === 'report' ? viewReport()
@@ -5281,6 +5290,7 @@ function bind() {
   document.querySelectorAll('[data-tab]').forEach(function (b) {
     b.onclick = function () {
       var k = this.getAttribute('data-tab');
+      if (k === 'cash') k = 'channels';   /* الخزينة اتشالت من القايمة — كل شغل المحافظ من طرق الدفع */
       if (!canTab(k)) return;
       S.screen = k; S.menu = false; render();
       if (k === 'rev' && !S.rev) loadRev();
@@ -5298,7 +5308,7 @@ function bind() {
       if (k === 'must' && !S.must) loadMust();
       if (k === 'vendors' && !S.vendors) loadVendors();
       if (k === 'protfilms' && !S.protFilms) loadProtFilms();
-      if (k === 'channels' && !S.chan) loadChannels();
+      if ((k === 'channels' || k === 'cash') && !S.chan) loadChannels();
       if (k === 'accounts' && !S.accs) loadAccounts();
       if (k === 'payroll' && !S.sal) loadPayroll();
       if (k === 'cash' && !S.cash) loadCash();
@@ -6010,7 +6020,19 @@ function bind() {
     var v = prompt('اكتب المبلغ الموجود في الدرج (الجرد):');
     if (v == null) return;
     call('acctCashSave', { date: S.date, branch: S.branch, counted: v }, function (r) {
-      if (r && r.ok) { toast('اتسجل الجرد ✓'); loadCash(); } else toast('مش اتحفظ');
+      if (r && r.ok) { toast('اتسجل الجرد ✓'); if (S.screen === 'channels') loadChannels(); else loadCash(); }
+      else toast('مش اتحفظ');
+    });
+  };
+  var cfs = document.getElementById('chan_fee_save');
+  if (cfs) cfs.onclick = function () {
+    var el = document.getElementById('chan_fee_rate');
+    var v = el ? el.value : '';
+    cfs.disabled = true;
+    call('acctWalletFeeSave', { wallet: S.chanW || 'cash', rate: v }, function (r) {
+      cfs.disabled = false;
+      if (r && r.ok) { toast('اتحفظت النسبة ' + r.rate + '٪'); loadChannels(); return; }
+      toast('النسبة مش صحيحة');
     });
   };
   /* خزينة: تغيير الشهر، حركة يدوية، حذف حركة يدوية */
