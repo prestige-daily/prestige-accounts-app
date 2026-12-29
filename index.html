@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 122;
+var APP_VER = 123;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-29-1132-122';
+var BUILD_ID = 'b-2026-12-29-1140-123';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -2520,7 +2520,9 @@ function viewProtFilms() {
             ? ' <span class="pill" style="border-color:#d4af37;color:#d4af37">معدّل مانيوال</span>'
             : (num(x.fitAuto) > 0 ? ' <span class="pill">مسجل</span>'
                                   : ' <span class="pill">مفيش مسجل في التشغيل</span>'))) +
+          line('طريقة دفع حل وتركيب', esc(x.fitMethodLabel || 'بدون قناة')) +
           line('عمولة', fmt(x.commission)) +
+          line('طريقة دفع العمولة', esc(x.commMethodLabel || 'بدون قناة')) +
           line('<b>المكسب</b>', '<b class="' + (num(x.profit) < 0 ? 'red' : 'green') + '">' + fmt(x.profit) + '</b>') +
           (x.note ? line('ملاحظة', esc(x.note)) : '') +
           '<div style="margin-top:6px"><button class="editbtn" data-pfedit="' + esc(x.jobId) + '|' + esc(x.line) + '">' +
@@ -2571,6 +2573,8 @@ function viewProtFilmForm() {
     preBox(f, 'protFilmForm', 'laborPre') +
     '<div class="two"><div class="field"><label>حل و تركيب</label><input class="inp" id="pfx_fit" inputmode="decimal" value="' + esc(num(f.fit) || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>عمولة</label><input class="inp" id="pfx_comm" inputmode="decimal" value="' + esc(f.commission || '') + '" placeholder="0"></div></div>' +
+    '<div class="field"><label class="lb">طريقة دفع حل وتركيب</label><div class="chips wrap">' + wchips('data-pfx-fitm', f.fitMethod || '') + '</div></div>' +
+    '<div class="field"><label class="lb">طريقة دفع العمولة</label><div class="chips wrap">' + wchips('data-pfx-commm', f.commMethod || '') + '</div></div>' +
     '<p class="tiny" style="margin:-4px 0 10px">حل وتركيب بيتحسب لوحده (' +
       (num(f.fitAuto) > 0 ? money(f.fitAuto) + (f.fitCar ? ' · ' + esc(f.fitCar) : '') : 'مفيش مسجل') +
       '). لو غيّرت الرقم بيتحفظ مانيوال' +
@@ -5157,7 +5161,8 @@ function filmCartBox() {
       if (r.filmType) d.push('نوع الفيلم: ' + esc(r.filmType));
       if (num(r.filmCost) || num(r.filmPaid)) d.push('الفيلم: تكلفة ' + money(num(r.filmCost)) + ' · مدفوع ' + money(num(r.filmPaid)) + (r.filmMethod ? ' · ' + esc(wLabel(r.filmMethod)) : ''));
       if (num(r.labor) || num(r.laborPaid)) d.push('المصنعية: ' + money(num(r.labor)) + ' · مدفوع ' + money(num(r.laborPaid)) + (r.laborMethod ? ' · ' + esc(wLabel(r.laborMethod)) : ''));
-      if (num(r.fit)) d.push('حل وتركيب: ' + money(num(r.fit)));
+      if (num(r.fit)) d.push('حل وتركيب: ' + money(num(r.fit)) + (r.fitMethod ? ' · ' + esc(wLabel(r.fitMethod)) : ' · بدون قناة'));
+      if (num(r.commission) && r.commMethod) d.push('العمولة اتدفعت من: ' + esc(wLabel(r.commMethod)));
       if (num(r.commission)) d.push('عمولة: ' + money(num(r.commission)));
       if (num(r.sale)) d.push('البيع: ' + money(num(r.sale)));
       if (r.warranty) d.push('ضمان: ' + esc(r.warranty));
@@ -6441,7 +6446,8 @@ function bindExtra() {
                          filmType: r.filmType, warranty: r.warranty, supplier: r.supplier, filmCost: r.filmCost,
                          filmPaid: r.filmPaid, filmMethod: r.filmMethod,
                          labor: r.labor, laborPaid: r.laborPaid, laborMethod: r.laborMethod,
-                         fit: r.fit, commission: r.commission, note: r.note, saved: r.saved };
+                         fit: r.fit, commission: r.commission, note: r.note, saved: r.saved,
+                         fitMethod: r.fitMethod || '', commMethod: r.commMethod || '' };
       render();
       window.scrollTo(0, document.body.scrollHeight);
     };
@@ -6451,6 +6457,12 @@ function bindExtra() {
   });
   document.querySelectorAll('[data-pfx-lm]').forEach(function (b) {
     b.onclick = function () { if (!S.protFilmForm) return; S.protFilmForm.laborMethod = this.getAttribute('data-pfx-lm'); chipPick(this); };
+  });
+  document.querySelectorAll('[data-pfx-fitm]').forEach(function (b) {
+    b.onclick = function () { if (!S.protFilmForm) return; S.protFilmForm.fitMethod = this.getAttribute('data-pfx-fitm'); chipPick(this); };
+  });
+  document.querySelectorAll('[data-pfx-commm]').forEach(function (b) {
+    b.onclick = function () { if (!S.protFilmForm) return; S.protFilmForm.commMethod = this.getAttribute('data-pfx-commm'); chipPick(this); };
   });
   var pfxC = document.getElementById('pfx_cancel');
   if (pfxC) pfxC.onclick = function () { S.protFilmForm = null; render(); };
@@ -6480,7 +6492,8 @@ function bindExtra() {
               filmType: g6('pfx_type'), warranty: g6('pfx_war'), supplier: g6('pfx_sup'),
               filmCost: g6('pfx_fcost'), filmPaid: g6('pfx_fpaid'), filmMethod: f6.filmMethod || '',
               labor: g6('pfx_labor'), laborPaid: g6('pfx_lpaid'), laborMethod: f6.laborMethod || '',
-              fit: g6('pfx_fit'), commission: g6('pfx_comm'), note: g6('pfx_note') };
+              fit: g6('pfx_fit'), commission: g6('pfx_comm'), note: g6('pfx_note'),
+              fitMethod: f6.fitMethod || '', commMethod: f6.commMethod || '' };
     q.pre = !!f6.filmPre;
     q.pre2 = !!f6.laborPre;
     if (Number(q.filmPaid) > 0 && !q.filmMethod) { toast('اختار طريقة دفع الفيلم'); return; }
@@ -6507,7 +6520,8 @@ function bindExtra() {
                     filmType: g('pfx_type'), warranty: g('pfx_war'), supplier: g('pfx_sup'),
                     filmCost: g('pfx_fcost'), filmPaid: g('pfx_fpaid'), filmMethod: f.filmMethod || '',
                     labor: g('pfx_labor'), laborPaid: g('pfx_lpaid'), laborMethod: f.laborMethod || '',
-                    fit: g('pfx_fit'), commission: g('pfx_comm'), note: g('pfx_note') };
+                    fit: g('pfx_fit'), commission: g('pfx_comm'), note: g('pfx_note'),
+                    fitMethod: f.fitMethod || '', commMethod: f.commMethod || '' };
     /* مفيش خيار «مسجّل قبل كده» خلاص — ولا شرط قناة إجباري: «بدون قناة» بيمشي عادي */
 
     pfxS.disabled = true;
