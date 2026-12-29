@@ -892,6 +892,20 @@
                result: revM, expected: revM, sum: walM, diff: 0, diffRaw: 0, balanced: true,
                gap: 0, gapDays: [], walletsDetail: [] };
     }
+    /* دفتر المحفظة في المعاينة (نفس اللي طرق الدفع بتقراه) */
+    if (m === 'acctCash') {
+      var mo = p.month || '2026-12';
+      var rw = [
+        { date: mo + '-05', kind: 'in', source: 'day', amount: 2000, note: 'عمليات' },
+        { date: mo + '-11', kind: 'in', source: 'manual', amount: 5000, note: 'شيكا' },
+        { date: mo + '-14', kind: 'out', source: 'exp', amount: 1500, note: 'مصروفات عسل و ليمون' },
+        { date: mo + '-20', kind: 'out', source: 'manual', amount: 2000, note: 'صرف للفيلم' }
+      ];
+      var iT = 7000, oT = 3500;
+      return { ok: true, month: mo, wallet: p.wallet || 'cash', fee: 0, feeOn: true,
+               ledger: { month: mo, mode: 'real', opening: 0, inTotal: iT, outTotal: oT,
+                         closing: iT - oT, dayIn: 2000, manualIn: 5000, manualOut: 2000, rows: rw } };
+    }
     return { ok: false, error: 'mock_missing' };
   };
 })();
