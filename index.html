@@ -424,7 +424,14 @@ function balAfter(m, r) {
 var APP_VER = 122;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-28-1725-122';
+var BUILD_ID = 'b-2026-12-29-1058-122';
+/* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
+   المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
+function buildNum(id) {
+  var m = String(id || '').match(/(\d{4})-(\d{2})-(\d{2})-(\d{4})-(\d+)/);
+  if (!m) return 0;
+  return Number(m[1] + m[2] + m[3] + m[4] + ('000' + m[5]).slice(-3));
+}
 var VERCHK_KEY = 'acc_verchk';
 var BUILDCHK_AT = 0;
 var BUILDCHK_EVERY = 60 * 1000;
@@ -479,7 +486,10 @@ function checkBuild(force) {
       .then(function (t) {
         t = String(t || '').trim();
         if (!t) return;
-        if (t === String(BUILD_ID)) {
+        /* الشريط يظهر بس لما اللي على السيرفر أحدث فعلاً.
+           بصمة أقدم أو متساوية أو مش مفهومة = مفيش نسخة جديدة: الشريط بيتشال فورًا. */
+        var rn = buildNum(t), ln = buildNum(BUILD_ID);
+        if (t === String(BUILD_ID) || !rn || !ln || rn <= ln) {
           /* إحنا على أحدث نسخة: نمسح علامات المحاولة */
           try {
             sessionStorage.removeItem('acc_upd_r');
