@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 132;
+var APP_VER = 133;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-30-1810-132';
+var BUILD_ID = 'b-2026-12-30-1930-133';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -809,8 +809,31 @@ function busyEnd() {
   }
 }
 
+
+/* ===== تحديث تلقائي بعد أي حفظ بيحرّك فلوس =====
+   قرار محمد (30 ديسمبر): أي صرف/وارد من أي شاشة لازم يظهر في دفتر طريقة الدفع
+   وفي شريط الميزان لوحده، من غير ما يدوس «تحديث».
+   الطريقة: بعد نجاح الحفظ بنقرا كل حاجة من غير كاش لمدة 15 ثانية، وبنعيد تحميل
+   الشاشة اللي فيها الدفتر (طرق الدفع) أو الشريط بس لو إحنا في شاشة تانية. */
+var MONEY_RE = /^acct.*(Save|Add|Del|Edit|Pay|Settle|Cancel|Promote)$/;
+var NOCACHE_UNTIL = 0, MONEY_T = null;
+function moneyRefresh() {
+  NOCACHE_UNTIL = Date.now() + 15000;
+  try { cacheClear(); } catch (e) {}
+  if (MONEY_T) clearTimeout(MONEY_T);
+  MONEY_T = setTimeout(function () {
+    MONEY_T = null;
+    try {
+      if (S.screen === 'channels') { loadChannels(); return; }
+      if (S.screen === 'cash') { loadCash(); return; }
+      loadBal(S.branch);
+    } catch (e) {}
+  }, 350);
+}
+
 function call(m, p, cb) {
   p = p || {};
+  if (READ_ROUTES[m] && Date.now() < NOCACHE_UNTIL) p.nocache = 1;
   if (S.adm && !p.adm) p.adm = S.adm;
   var _cb = cb;
   cb = function (r) { _cb(r); balAfter(m, r); };
@@ -824,6 +847,7 @@ function call(m, p, cb) {
   }
   var busyOn = false;
   var fin = function (d) {
+    if (d && d.ok && MONEY_RE.test(m)) { try { moneyRefresh(); } catch (eM2) {} }
     if (busyOn) { busyOn = false; busyEnd(); }
     if (ck) {
       if (d && d.ok) cput(ck, d);
@@ -836,7 +860,7 @@ function call(m, p, cb) {
     if (d && d.ok && !NO_CLEAR[m]) cacheClear();
     cb(d);
   };
-  if (MOCK) { setTimeout(function () { var r; try { r = mockCall(m, p); } catch (e) { r = { ok: false, error: 'mock_error' }; } cb(r); }, 90); return; }
+  if (MOCK) { setTimeout(function () { var r; try { r = mockCall(m, p); } catch (e) { r = { ok: false, error: 'mock_error' }; } if (r && r.ok && MONEY_RE.test(m)) { try { moneyRefresh(); } catch (eM3) {} } cb(r); }, 90); return; }
   var url = API + '?api=1&m=' + encodeURIComponent(m) + '&p=' + encodeURIComponent(JSON.stringify(p)) + '&_=' + Date.now();
   busyOn = true; busyStart();
   var done = false;
