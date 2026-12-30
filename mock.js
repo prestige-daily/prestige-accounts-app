@@ -26,6 +26,7 @@
   ];
   function B(p) { return p.branch || 'رشدي'; }
   function mix(a, b, br) { return br === 'رشدي' ? a : br === 'الشاطبي' ? b : Math.round((a + b) / 4); }
+  var TEST_EXPS = [];
   window.mockCall = function (m, p) {
     var br = B(p), s = SEED[br] || SEED['رشدي'];
     if (m === 'adminLogin') return { ok: true, token: 'mock' };
@@ -861,7 +862,17 @@
                             comm: Math.round(t.comm * 100) / 100, net: Math.round(t.net * 100) / 100 };
                  }) };
       }
-      var led = ledgerOf(wKey), ledCash = ledgerOf('cash'), ledFawry = ledgerOf('fawry'), ledCredit = ledgerOf('credit'),
+      var led = ledgerOf(wKey);
+      TEST_EXPS.forEach(function (e, ix) {
+        if (String(e.wallet || '') !== String(wKey)) return;
+        led.rows.push({ date: e.date, source: 'exp', kind: 'out', amount: e.amount, gross: e.amount, comm: 0,
+                        rate: 0, note: 'مصروف: ' + e.item, ref: 'test-' + ix, by: 'محمد', branch: p.branch,
+                        wallet: wKey, active: true });
+        led.closing = Math.round((led.closing - e.amount) * 100) / 100;
+        led.outTotal = Math.round((led.outTotal + e.amount) * 100) / 100;
+        led.rows.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+      });
+      var ledCash = ledgerOf('cash'), ledFawry = ledgerOf('fawry'), ledCredit = ledgerOf('credit'),
           ledValu = ledgerOf('valu'), ledAman = ledgerOf('amaan');
       return { ok: true, date: p.date, branch: p.branch, mode: 'trial',
         base: cf.open, opening: 15900, inTotal: 4200, outTotal: 2850, closing: 17250, counted: null, diff: null,
@@ -879,17 +890,25 @@
                { date: p.date, item: 'سلفة محمد رجب', inAmt: '', outAmt: 800, note: '' },
                { date: p.date, item: 'مصاريف نقل', inAmt: '', outAmt: 600, note: '' }] };
     }
+    if (m === 'acctExpenseAdd') {
+      var e1 = { date: p.date, branch: p.branch, amount: Number(p.amount) || 0,
+                 item: (p.catText || p.note || 'مصروف'), wallet: String(p.wallet || '') };
+      TEST_EXPS.push(e1);
+      return { ok: true, id: 'test-' + TEST_EXPS.length, wallet: e1.wallet, rev: e1.wallet === 'rev',
+               move: e1.wallet ? { id: 'mv' + TEST_EXPS.length, wallet: e1.wallet } : null, pre: false };
+    }
     if (m === 'acctCashMoveSave' || m === 'acctCashMoveDel') return { ok: true };
     if (m === 'acctWalletFeeSave') return { ok: true, wallet: p.wallet, rate: Number(p.rate) };
     /* ميزان الفرع في المعاينة: أرقام متسقة عشان الشريط يبان زي البرنامج الحقيقي
        (كان ناقص فالمعاينة كانت بتطلع «مش قادر أحسب دلوقتي» — وده خطأ معاينة مش البرنامج) */
     if (m === 'acctBalance') {
-      var revM = 8000, walM = 8000;
+      var tSum = 0; TEST_EXPS.forEach(function (e) { if (String(e.wallet || '') === 'cash') tSum += e.amount; });
+      var revM = 8000, walM = Math.round((8000 - tSum) * 100) / 100;
       return { ok: true, month: p.month, branch: p.branch, revenue: revM, wallets: walM, cost: 0,
                comm: 0, chanComm: 0, dayComm: 0, seed: 0, owed: 0, owedLines: [], filmOwed: 0,
                costPaid: 0, revExpPaid: 0, advOut: 0, inComm: 0, outTotal: 0,
-               expReg: 0, purReg: 0, rentReg: 0, matReg: 0, filmReg: 0, dedReg: 0,
-               result: revM, expected: revM, sum: walM, diff: 0, diffRaw: 0, balanced: true,
+               expReg: Math.round(tSum * 100) / 100, purReg: 0, rentReg: 0, matReg: 0, filmReg: 0, dedReg: 0,
+               result: Math.round((revM - walM) * 100) / 100, expected: Math.round((revM - walM) * 100) / 100, sum: walM, diff: 0, diffRaw: 0, balanced: true,
                gap: 0, gapDays: [], walletsDetail: [] };
     }
     /* دفتر المحفظة في المعاينة (نفس اللي طرق الدفع بتقراه) */
