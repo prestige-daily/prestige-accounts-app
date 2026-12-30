@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 128;
+var APP_VER = 129;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-30-1215-128';
+var BUILD_ID = 'b-2026-12-30-1220-129';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -2209,7 +2209,7 @@ function viewTpForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="t_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="t_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة)</label><div class="chips wrap">' +
-      '<button type="button" data-puw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      '<button type="button" data-tw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-tw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2297,6 +2297,7 @@ function viewSpPayCard() {
     '<p class="tiny" style="margin-bottom:8px">المبلغ: <b>' + money(f.amount) + '</b> · ' + esc(monthAr(f.month)) + ' · ' + esc(f.branch) + '</p>' +
     '<div class="field"><label>تاريخ الدفع</label><input class="inp" id="p_date" type="date" value="' + esc(f.date || S.date) + '"></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-pw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-pw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2321,6 +2322,7 @@ function viewSpForm() {
     '<div class="field"><label>التاريخ</label><input class="inp" id="s_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label>سبب النسبة</label><input class="inp" id="s_reason" value="' + esc(f.reason || 'نسبة مشرفين') + '" placeholder="نسبة مشرفين"></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-sw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-sw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2390,7 +2392,6 @@ function viewMustForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="mu_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="mu_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">طريقة الدفع (المحفظة)</label><div class="chips wrap">' +
-      '<button type="button" data-rw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-mw2="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2435,7 +2436,7 @@ function viewProtFilms() {
       '<div class="two"><div class="field"><label>متبقي الفيلم</label><input class="inp" id="fp_film" inputmode="decimal" value="' + esc(fp.filmAmount === 0 ? '' : fp.filmAmount) + '" placeholder="0"></div>' +
       '<div class="field"><label>متبقي المصنعية</label><input class="inp" id="fp_labor" inputmode="decimal" value="' + esc(fp.laborAmount === 0 ? '' : fp.laborAmount) + '" placeholder="0"></div></div>' +
       '<div class="field"><label class="lb">دفعت من (المحفظة)</label><div class="chips wrap">' +
-        '<button type="button" data-fpw="" class="' + (!fp.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      '<button type="button" data-fpw="" class="' + (!fp.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
           return '<button type="button" data-fpw="' + esc(w.k) + '" class="' + (fp.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
@@ -2678,6 +2679,7 @@ function viewVendorRowForm() {
     '<div class="two"><div class="field"><label>مصروف</label><input class="inp" id="vr_paid" inputmode="decimal" value="' + esc(f.paid || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="vr_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">المحفظة (لو فيه مصروف) *</label><div class="chips wrap">' +
+      '<button type="button" data-vw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-vw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2748,7 +2750,7 @@ function viewAccBuyForm() {
     '<div class="two"><div class="field"><label>الإجمالي</label><input class="inp" id="ab_total" inputmode="decimal" value="' + esc(f.total || '') + '" placeholder="العدد × السعر"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="ab_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">طريقة الدفع (المحفظة)</label><div class="chips wrap">' +
-      '<button type="button" data-mw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      '<button type="button" data-abw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-abw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2843,7 +2845,7 @@ function viewCustForm() {
     (kind === 'settle'
       ? '<p class="tiny">التسوية بتقلل الرصيد المتبقي من غير أي حركة في المحفظة (فلوس اتصرفت بفواتير).</p>'
       : '<div class="field"><label class="lb">المحفظة (للبيان فقط)</label><div class="chips wrap">' +
-        '<button type="button" data-cw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      '<button type="button" data-cw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
           return '<button type="button" data-cw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
@@ -2913,6 +2915,7 @@ function viewRentForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="r_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="r_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">طريقة الدفع (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-rw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-rw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -3353,6 +3356,7 @@ function viewMatForm() {
     '<div class="two"><div class="field"><label>الإجمالي</label><input class="inp" id="m_total" inputmode="decimal" value="' + esc(f.total || '') + '" placeholder="العدد × السعر"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="m_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">طريقة الدفع (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-mw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-mw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -3844,6 +3848,7 @@ function viewProfitForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="pr_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="pr_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">طريقة الدفع (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-prw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-prw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -4436,6 +4441,7 @@ function viewPurForm() {
     '<div class="field"><label>التاريخ</label><input class="inp" id="p_date" type="date" value="' + esc(f.date || S.date) + '"></div>' +
     '<div class="field"><label>المورد</label><input class="inp" id="p_supplier" value="' + esc(f.supplier || '') + '" placeholder="اسم المورد"></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-puw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-puw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -4645,6 +4651,7 @@ function viewAccForm() {
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="a_amt" inputmode="decimal" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="a_date" type="date" value="' + esc(S.date) + '"></div></div>' +
     '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+      '<button type="button" data-acw="" class="' + (!(S.accForm && S.accForm.wallet) ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-acw="' + esc(w.k) + '" class="' + ((S.accForm && S.accForm.wallet) === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -7115,7 +7122,6 @@ function bindExtra() {
     var payload = { person: g('a_person'), kind: g('a_kind'), dir: (S.accDir === 'due' ? 'due' : 'paid'), amount: g('a_amt'),
                     date: g('a_date'), note: g('a_note'), wallet: (S.accForm && S.accForm.wallet) || '' };
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (payload.dir === 'paid' && !payload.wallet) { toast('اختار المحفظة اللي دفعت (للبيان) منها'); return; }
     as2.disabled = true;
     payload.pre = !!(S.accForm && S.accForm.pre);
     call('acctPersonMoveSave', payload, function (r) {
