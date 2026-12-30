@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 130;
+var APP_VER = 131;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-30-1225-130';
+var BUILD_ID = 'b-2026-12-30-1300-131';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -864,7 +864,6 @@ var TABS = [
   { k: 'techpct', t: 'نسب فنيين' },
   { k: 'suppct', t: 'نسب مشرفين' },
   { k: 'supday', t: 'بونص يومي' },
-  { k: 'purchases', t: 'المشتريات' },
   { k: 'mats', t: 'خامات تشغيل' },
   { k: 'rent', t: 'الإيجار' },
   { k: 'cust', t: 'العهدة' },
@@ -892,7 +891,7 @@ var TABS = [
    لما تكون متوقفة مفيش أي حاجة فوق الشاشة، فشريط الميزان بيفضل ظاهر. */
 var NAV_GROUPS = [
   { t: 'الإيراد والتحصيل', items: ['rev', 'channels', 'protfilms'] },
-  { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'purchases', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
+  { t: 'المصروفات والالتزامات', items: ['expenses', 'advances', 'deductions', 'mats', 'rent', 'cust', 'vendors', 'accbuy', 'must'] },
   { t: 'الفنيين والمشرفين', items: ['techpct', 'suppct', 'supday', 'payroll'] },
   { t: 'الحسابات والتقارير', items: ['accounts', 'partners', 'report', 'recon', 'export'] },
   { t: 'إعدادات وبيانات', items: ['setup', 'users', 'log', 'audit', 'backup', 'settings'] }
@@ -937,7 +936,7 @@ var ROLE_LIST = ['مدير', 'محاسب'];
 var ROLE_TABS = {
   'مدير': null,
   'محاسب': ['rev', 'expenses', 'advances', 'deductions', 'cash', 'channels', 'protfilms',
-            'purchases', 'mats', 'rent', 'cust', 'accbuy', 'must', 'vendors', 'accounts', 'partners',
+            'mats', 'rent', 'cust', 'accbuy', 'must', 'vendors', 'accounts', 'partners',
             'report', 'log', 'recon', 'export', 'about'],
 };
 /* أول تاب متاح للدور — مفيش رجوع للنهاردة بعد ما اتشالت */
@@ -4934,7 +4933,6 @@ function loadForScreen() {
   else if (k === 'techpct') loadTechPct();
   else if (k === 'suppct') loadSupPct();
   else if (k === 'supday') loadSupDay();
-  else if (k === 'purchases') loadPurchases();
   else if (k === 'mats') loadMats();
   else if (k === 'rent') loadRent();
   else if (k === 'cust') loadCust();
@@ -5092,7 +5090,6 @@ function render() {
     : S.screen === 'techpct' ? viewTechPct()
     : S.screen === 'suppct' ? viewSupPct()
     : S.screen === 'supday' ? viewSupDay()
-    : S.screen === 'purchases' ? viewPurchases()
     : S.screen === 'mats' ? viewMats()
     : S.screen === 'rent' ? viewRent()
     : S.screen === 'cust' ? viewCust()
@@ -5312,7 +5309,6 @@ function bind() {
       if (k === 'techpct' && !S.tp) loadTechPct();
       if (k === 'suppct' && !S.sp) loadSupPct();
       if (k === 'supday' && !S.sd) loadSupDay();
-      if (k === 'purchases' && !S.pur) loadPurchases();
       if (k === 'mats' && !S.mats) loadMats();
       if (k === 'rent' && !S.rent) loadRent();
       if (k === 'cust' && !S.cust) loadCust();
@@ -5471,7 +5467,6 @@ function bind() {
   if (mb && mi) { mb.onclick = function () { mi.style.display = 'block'; mi.focus(); };
     mi.onchange = function () { if (this.value) { S.month = this.value;
       if (S.screen === 'expenses') loadExpenses();
-      else if (S.screen === 'purchases') loadPurchases();
       else if (S.screen === 'channels') loadChannels();
       else if (S.screen === 'accounts') loadAccounts();
       else if (S.screen === 'payroll') loadPayroll();
@@ -7273,7 +7268,6 @@ function bootTokenReady(r) {
     if (/[?&]form=ab/.test(location.search)) { S.screen = 'accbuy'; S.accbuyForm = { date: S.date, branch: S.branch || 'رشدي', item: 'اكسسوارات داخلية', qty: '20', price: '120', total: '2400', wallet: '' }; }
     if (/[?&]form=cust/.test(location.search)) { S.screen = 'cust'; S.custForm = { date: S.date, branch: S.branch || 'رشدي', kind: 'hand', holder: 'محمد رجب', amount: '3000', wallet: '' }; }
     if (/[?&]form=ded/.test(location.search)) { S.screen = 'deductions'; S.dedForm = { worker: 'محمد رجب', date: S.date, days: '1.5', reason: 'تأخير' }; }
-    if (/[?&]form=pur/.test(location.search)) { S.screen = 'purchases'; S.purForm = { date: S.date, branch: S.branch || 'رشدي', item: 'مواد غسيل', amount: '1450', supplier: 'شركة النور', wallet: '' }; }
     if (/[?&]form=acc/.test(location.search)) { S.screen = 'accounts'; S.accForm = { wallet: '' }; }
     if (/[?&]form=mat/.test(location.search)) { S.screen = 'mats'; S.matForm = { date: S.date, branch: S.branch || 'رشدي', item: 'شامبو غسيل', qty: '4', price: '850', total: '3400', wallet: '' }; }
     render();
