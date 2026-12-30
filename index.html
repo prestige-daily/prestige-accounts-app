@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 136;
+var APP_VER = 137;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-30-2030-136';
+var BUILD_ID = 'b-2026-12-30-2035-137';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -679,7 +679,7 @@ var CACHE_PREFIX = 'acc_c1|';
 var CACHE_MAX_CHARS = 400000;
 var CACHE_MAX_KEYS = 60;
 var READ_ROUTES = {
-  day:1, acctDayRev:1, acctDayPreview:1, acctLog:1, acctPL:1, acctBalance:1, acctTechPct:1,
+  acctHome:1, day:1, acctDayRev:1, acctDayPreview:1, acctLog:1, acctPL:1, acctBalance:1, acctTechPct:1,
   acctExpenses:1, acctCash:1, acctAdvances:1, acctDeductions:1, acctPayroll:1, acctCats:1,
   acctProfit:1, acctPartners:1, acctSupPct:1, acctSupDaily:1, acctSupDailyPay:1,
   acctVendors:1, acctPurchases:1, acctFilms:1, acctPeople:1, acctRent:1, acctMats:1,
@@ -4861,7 +4861,8 @@ function loadBal(branch) {
     else S.bal = { ok: false, error: 'slow' };
     render();
   }, 29000);
-  call('acctBalance', { month: S.month, branch: b }, function (r) {
+  call('acctHome', { month: S.month, branch: b, date: S.date, wallet: S.wallet || '' }, function (rH) {
+    var r = (rH && rH.bal) ? rH.bal : rH;
     if (done) return;
     done = true; clearTimeout(wd);
     S.balRef = 0;
@@ -4883,6 +4884,12 @@ function loadBal(branch) {
       S.balMsgBad = true;
     }
     render();
+    /* نفس الطلب رجّع دفتر المحفظة كمان — بنستخدمه على طول لو هو واقف على المحفظة */
+    try {
+      if (rH && rH.cash && rH.cash.ok && S.screen === 'cash' && String(S.date).slice(0, 7) === String(S.month)) {
+        S.cash = rH.cash; render();
+      }
+    } catch (eC) {}
   });
 }
 
@@ -4915,15 +4922,11 @@ function clearBranchData() {
 function prefetchSlow() {
   if (!S.adm || !S.branch) return;
   var br = S.branch, mo = S.month, dt = S.date;
+  /* قرار السرعة: مبنطلقش أي طلبات تقيلة في الخلفية أول ما يفتح.
+     الشاشة اللي هو واقف عليها هي اللي بتتطلب، والباقي بيتطلب لما يفتحه. */
   var q = [
     ['day', { date: dt, branch: br }],
-    ['acctDayRev', { date: dt, branch: br }],
-    ['acctBalance', { month: mo, branch: br }],
-    ['acctExpenses', { month: mo, branch: br }],
-    ['acctCash', { date: dt, branch: br, month: mo, wallet: S.wallet || '' }],
-    ['acctPL', { month: mo, branch: br }],
-    ['acctLog', { month: mo, branch: br, src: '' }],
-    ['acctTechPct', { month: mo, branch: br }]
+    ['acctDayRev', { date: dt, branch: br }]
   ];
   var i = 0, act = 0, MAX = 3;
   function pump() {
@@ -4934,7 +4937,7 @@ function prefetchSlow() {
       })(q[i++]);
     }
   }
-  setTimeout(pump, 250);
+  setTimeout(pump, 1500);
 }
 
 function setBranch(b, toScreen) {
