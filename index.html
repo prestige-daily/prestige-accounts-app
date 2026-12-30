@@ -421,10 +421,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 126;
+var APP_VER = 128;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2026-12-30-1150-126';
+var BUILD_ID = 'b-2026-12-30-1215-128';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -1753,8 +1753,8 @@ function viewExpenses() {
           (b.rev ? ' · مش خارج من أي خزنة' : '') + '</div></div>' +
         '<div class="amt red">' + money(b.total) + '</div></div>';
     }).join('') : '<div class="empty">مفيش مصروفات الشهر ده</div>') +
-    '<p class="tiny">«من إيراد اليوم» مصروفات الموظف صرفها من الإيراد قبل ما يسلّم — بتتحسب تكلفة في الميزان ومش بتنزل من أي خزنة. ' +
-      'مصروف الكاش داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة. أي مصروف على محفظة تانية بينزل منصرف في دفترها.</p>' +
+    '<p class="tiny">مصروف على طريقة دفع حقيقية بينزل منصرف في دفترها مرة واحدة. «بدون طريقة» بيتحسب تكلفة في الميزان ومش بينزل من أي محفظة. ' +
+      'مصروف الكاش داخل أصلاً في صافي كاش اليوم، مش بيتسجل مرتين في الخزينة.</p>' +
   '</div></div>';
 
   h += '<div class="sec"><h2>بالبند</h2><div class="card">' +
@@ -1807,9 +1807,7 @@ function viewExpForm() {
       }).join('') +
       '</div>' +
       '<p class="tiny">المصروف تكلفة في قائمة الدخل سواء اخترت طريقة أو لأ. لو اخترت طريقة دفع حقيقية بينزل <b>منصرف</b> في دفترها وبيأثر على رصيدها مرة واحدة — وتقدر تعدّله أو تمسحه من الدفتر. <b>«بدون طريقة»</b> = مفيش أي حركة صرف ولا وارد في أي طريقة دفع.</p>' +
-      '<p class="tiny"><b style="color:#d4af37">من إيراد اليوم</b> = الموظف صرف المصروف من الإيراد نفسه قبل ما يسلّم. ' +
-        'المصروف بيتسجل وبيتحسب تكلفة في الميزان، بس <b>مش بينزل من أي خزنة ولا طريقة دفع</b>. ' +
-        'أي مصدر تاني بينزل حركة خارجة في طريقة الدفع اللي تختارها — مرة واحدة.</p></div>' +
+      '</div>' +
     '<div class="field"><label>مين دفع</label><input class="inp" id="f_by" value="' + esc(f.paidBy || '') + '" placeholder="اسم اللي دفع"></div>' +
     '<button class="primary" id="f_save">حفظ المصروف</button>' +
     '<button class="ghost" id="f_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
@@ -1935,11 +1933,12 @@ function viewAdvForm() {
     '<div class="tiny" id="a_cap" style="margin:2px 2px 10px">' + advCapLine(f.worker) + '</div>' +
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="av_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="av_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
-    '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+    '<div class="field"><label class="lb">دفعتها من (المحفظة)</label><div class="chips wrap">' +
+      '<button type="button" data-aw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-aw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">السلفة بتنزل منصرف في دفتر المحفظة اللي تختارها. لو اخترت الخزينة، بتنزل جوّه صافي كاش اليوم ومش بتتسجل مرتين.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة، السلفة بتنزل منصرف في دفترها. لو اخترت الخزينة، بتنزل جوّه صافي كاش اليوم ومش بتتسجل مرتين. <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'advForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="av_note" value="' + esc(f.note || '') + '" placeholder="سبب السلفة"></div>' +
     (f.err ? '<div style="color:#ff6b6b;font-size:13px;line-height:1.7;margin:6px 2px">' + f.err + '</div>' : '') +
@@ -2106,12 +2105,12 @@ function openEdit(tab, id) {
 function editSrcChips(f) {
   var cur = f.wallet || (f.row && f.row.wallet) || '';
   var h = '<div class="field"><label class="lb">مصدر الدفع *</label><div class="chips wrap">' +
-    '<button type="button" data-ewe="rev" class="' + (cur === 'rev' ? 'on' : '') + '" style="border-color:#d4af37">من إيراد اليوم</button>';
+    '<button type="button" data-ewe="" class="' + (!cur ? 'on' : '') + '">بدون طريقة</button>';
   WALLETS.filter(function (w) { return w.on; }).forEach(function (w) {
     h += '<button type="button" data-ewe="' + esc(w.k) + '" class="' + (cur === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
   });
   h += '</div><p class="tiny">لو غيّرت المصدر: حركة المحفظة القديمة تتشال، والجديدة تتعمل. ' +
-    'و«من إيراد اليوم» مفيش معاها أي حركة في أي خزنة.</p></div>';
+    'و«بدون طريقة» مفيش معاها أي حركة في أي محفظة.</p></div>';
   return h;
 }
 function viewEditCard() {
@@ -2209,7 +2208,8 @@ function viewTpForm() {
       (catChips ? '<div class="chips wrap" style="margin-top:8px">' + catChips + '</div>' : '') + '</div>' +
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="t_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="t_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
-    '<div class="field"><label class="lb">دفعتها من (المحفظة) *</label><div class="chips wrap">' +
+    '<div class="field"><label class="lb">دفعتها من (المحفظة)</label><div class="chips wrap">' +
+      '<button type="button" data-puw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-tw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
@@ -2389,11 +2389,12 @@ function viewMustForm() {
     '<div class="field"><label>البيان</label><input class="inp" id="mu_item" value="' + esc(f.item || '') + '" placeholder="اكسسوارات — نوعها"></div>' +
     '<div class="two"><div class="field"><label>المبلغ</label><input class="inp" id="mu_amount" inputmode="decimal" value="' + esc(f.amount || '') + '" placeholder="0"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="mu_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
-    '<div class="field"><label class="lb">طريقة الدفع (المحفظة) *</label><div class="chips wrap">' +
+    '<div class="field"><label class="lb">طريقة الدفع (المحفظة)</label><div class="chips wrap">' +
+      '<button type="button" data-rw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-mw2="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة بينزل منصرف واحد في دفترها · <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'mustForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="mu_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
 '<button class="ghost" id="mu_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
@@ -2433,11 +2434,12 @@ function viewProtFilms() {
     h += '<div class="sec"><h2>سداد المتبقي</h2><div class="card">' +
       '<div class="two"><div class="field"><label>متبقي الفيلم</label><input class="inp" id="fp_film" inputmode="decimal" value="' + esc(fp.filmAmount === 0 ? '' : fp.filmAmount) + '" placeholder="0"></div>' +
       '<div class="field"><label>متبقي المصنعية</label><input class="inp" id="fp_labor" inputmode="decimal" value="' + esc(fp.laborAmount === 0 ? '' : fp.laborAmount) + '" placeholder="0"></div></div>' +
-      '<div class="field"><label class="lb">دفعت من (المحفظة) *</label><div class="chips wrap">' +
-        WALLETS.filter(function (w) { return w.on; }).map(function (w) {
+      '<div class="field"><label class="lb">دفعت من (المحفظة)</label><div class="chips wrap">' +
+        '<button type="button" data-fpw="" class="' + (!fp.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      WALLETS.filter(function (w) { return w.on; }).map(function (w) {
           return '<button type="button" data-fpw="' + esc(w.k) + '" class="' + (fp.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
-        '<p class="tiny">بينزل حركة خارجة بالمبلغ ده، والمتبقي والمستحق بيقلّوا بنفس المبلغ — والتكلفة في قائمة الدخل ما بتتغيّرش.</p></div>' +
+        '<p class="tiny">لو اخترت محفظة، بينزل حركة خارجة بالمبلغ ده. المتبقي والمستحق بيقلّوا بنفس المبلغ في الحالتين — والتكلفة في قائمة الدخل ما بتتغيّرش. <b>«بدون طريقة»</b> = مفيش حركة في أي محفظة.</p></div>' +
       preBox(S.filmPay, 'filmPay', 'pre') +
       preBox(S.filmPay, 'filmPay', 'pre2') +
       '<button class="primary" id="fp_save">سدّد</button>' +
@@ -2745,11 +2747,12 @@ function viewAccBuyForm() {
     '<div class="field"><label>السعر</label><input class="inp" id="ab_price" inputmode="decimal" value="' + esc(f.price || '') + '" placeholder="0"></div></div>' +
     '<div class="two"><div class="field"><label>الإجمالي</label><input class="inp" id="ab_total" inputmode="decimal" value="' + esc(f.total || '') + '" placeholder="العدد × السعر"></div>' +
     '<div class="field"><label>التاريخ</label><input class="inp" id="ab_date" type="date" value="' + esc(f.date || S.date) + '"></div></div>' +
-    '<div class="field"><label class="lb">طريقة الدفع (المحفظة) *</label><div class="chips wrap">' +
+    '<div class="field"><label class="lb">طريقة الدفع (المحفظة)</label><div class="chips wrap">' +
+      '<button type="button" data-mw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-abw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة بينزل منصرف واحد في دفترها · <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'accbuyForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="ab_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
     '<button class="primary" id="ab_save">حفظ الشراء</button>' +
@@ -2840,10 +2843,11 @@ function viewCustForm() {
     (kind === 'settle'
       ? '<p class="tiny">التسوية بتقلل الرصيد المتبقي من غير أي حركة في المحفظة (فلوس اتصرفت بفواتير).</p>'
       : '<div class="field"><label class="lb">المحفظة (للبيان فقط)</label><div class="chips wrap">' +
-        WALLETS.filter(function (w) { return w.on; }).map(function (w) {
+        '<button type="button" data-cw="" class="' + (!f.wallet ? 'on' : '') + '">بدون طريقة</button>' +
+      WALLETS.filter(function (w) { return w.on; }).map(function (w) {
           return '<button type="button" data-cw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
         }).join('') + '</div>' +
-        '<p class="tiny">' + (kind === 'hand' ? 'التسليم بينزل منصرف في دفتر المحفظة.' : 'الرد بينزل وارد في دفتر المحفظة.') + ' إجبارية.</p></div>') +
+        '<p class="tiny">' + (kind === 'hand' ? 'التسليم بينزل منصرف في دفتر المحفظة.' : 'الرد بينزل وارد في دفتر المحفظة.') + ' · <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>') +
     preBox(f, 'custForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="c_note" value="' + esc(f.note || '') + '" placeholder="سبب العهدة / تفاصيل التسوية"></div>' +
 '<button class="ghost" id="c_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
@@ -2912,7 +2916,7 @@ function viewRentForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-rw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة بينزل منصرف واحد في دفترها · <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'rentForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="r_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
 '<button class="ghost" id="r_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
@@ -3352,7 +3356,7 @@ function viewMatForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-mw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">إجبارية — كل سطر بينزل منصرف واحد في دفترها.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة بينزل منصرف واحد في دفترها · <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'matForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="m_note" value="' + esc(f.note || '') + '" placeholder="اختياري"></div>' +
 '<button class="ghost" id="m_add" style="width:100%;margin-top:8px;border-color:#d4af37;color:#d4af37">+ ضيف للقائمة (حفظ مجموعة)</button>' +
@@ -4435,7 +4439,7 @@ function viewPurForm() {
       WALLETS.filter(function (w) { return w.on; }).map(function (w) {
         return '<button type="button" data-puw="' + esc(w.k) + '" class="' + (f.wallet === w.k ? 'on' : '') + '">' + esc(w.t) + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny">المشتريات بتنزل منصرف في دفتر المحفظة اللي تختارها — مرة واحدة للسطر.</p></div>' +
+      '<p class="tiny">لو اخترت محفظة، المشتريات بتنزل منصرف في دفترها — مرة واحدة للسطر. <b>«بدون طريقة»</b> = مفيش أي حركة في أي محفظة.</p></div>' +
     preBox(f, 'purForm') +
     '<div class="field"><label>ملاحظة</label><input class="inp" id="p_note" value="' + esc(f.note || '') + '"></div>' +
     '<button class="primary" id="p_save">حفظ</button>' +
@@ -4794,7 +4798,7 @@ function balStrip() {
       (num(d.advOut) ? '<div class="bsr"><span>سلف خرجت من القنوات (لسه بتتخصم)</span><b>' + money(d.advOut) + '</b></div>' : '') +
       (num(d.chanComm) ? '<div class="bsr"><span>عمولات قنوات</span><b>' + money(d.chanComm) + '</b></div>' : '') +
       (num(d.revExpPaid) ? '<div class="bsr"><span>مصروفات من إيراد اليوم (ما خرجتش من قناة)</span><b>' + money(d.revExpPaid) + '</b></div>' : '') +
-      '<div class="bsr" style="border-top:1px solid #6b5a2f"><span>الناتج = الإيراد − الأرصدة − اللي من إيراد اليوم</span><b>' + money(d.result) + '</b></div>' +
+      '<div class="bsr" style="border-top:1px solid #6b5a2f"><span>الناتج = الإيراد − الأرصدة</span><b>' + money(d.result) + '</b></div>' +
       '<div class="bsr"><span>' + (Math.abs(num(d.diff)) < 0.01 ? 'متوازن ✓' : 'فرق الميزان') + '</span><b style="color:' + (Math.abs(num(d.diff)) < 0.01 ? '#7ddc8f' : '#e08a5f') + '">' + (Math.abs(num(d.diff)) < 0.01 ? 'صفر' : money(d.diff)) + '</b></div>' +
       '<p class="tiny" style="margin:4px 0 0">الناتج المفروض يساوي اللي خرج من القنوات + عمولات اليوم (' + fmt(num(d.expected)) + '). مفيش مستحق في الميزان: أي مصروف خرج من قناة بينقص رصيدها وبس، فمش بيتخصم مرتين.</p>' +
       ((Math.abs(gap) > 0.009 && Math.abs(gap - diff) > 0.009)
@@ -6625,7 +6629,7 @@ function bindExtra() {
               paid: gv('vr_paid'), date: gv('vr_date'), branch: S.branch, note: gv('vr_note'),
               wallet: f3.wallet || '' };
     if (!(Number(q.total) > 0)) { toast('اكتب السعر الإجمالي'); return; }
-    if (Number(q.paid) > 0 && !q.wallet) { toast('اختار المحفظة'); return; }
+    
     q.__line = (q.supplier || '') + (q.item ? ' · ' + q.item : '');
     q.__sub = (Number(q.paid) > 0 ? 'مدفوع ' + q.paid : 'آجل') + (q.note ? ' · ' + q.note : '');
     cartRows('vrowCart').push(q);
@@ -6641,7 +6645,7 @@ function bindExtra() {
                     total: g('vr_total'), paid: g('vr_paid'), date: g('vr_date'),
                     branch: S.branch, note: g('vr_note'), wallet: f.wallet || '' };
     if (!(Number(payload.total) > 0)) { toast('اكتب السعر الإجمالي'); return; }
-    if (Number(payload.paid) > 0 && !payload.wallet) { toast('اختار المحفظة'); return; }
+    
     vrs.disabled = true;
     payload.pre = !!(S.vendorRow && S.vendorRow.pre);
     call('acctVendorRowSave', payload, function (r) {
@@ -6771,7 +6775,7 @@ function bindExtra() {
               branch: S.branch, note: gc('c_note'), wallet: (S.custForm && S.custForm.wallet) || '' };
     if (!q.holder || q.holder.trim().length < 2) { toast('اكتب اسم الشخص'); return; }
     if (!(Number(q.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (kind !== 'settle' && !q.wallet) { toast('اختار المحفظة'); return; }
+    
     q.__line = q.holder + ' · ' + (kind === 'settle' ? 'تسوية' : 'عهدة');
     q.__sub = q.note || '';
     cartRows('custCart').push(q);
@@ -6788,7 +6792,7 @@ function bindExtra() {
                     wallet: (S.custForm && S.custForm.wallet) || '' };
     if (!payload.holder || payload.holder.trim().length < 2) { toast('اكتب اسم الشخص'); return; }
     if (!(Number(payload.amount) > 0)) { toast('اكتب المبلغ'); return; }
-    if (kind !== 'settle' && !payload.wallet) { toast('اختار المحفظة'); return; }
+    
     cs2.disabled = true;
     payload.pre = !!(S.custForm && S.custForm.pre);
     call('acctCustSave', payload, function (r) {
