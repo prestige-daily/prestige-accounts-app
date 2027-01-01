@@ -431,10 +431,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 150;
+var APP_VER = 151;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2027-01-01-1330-150';
+var BUILD_ID = 'b-2027-01-01-1340-151';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -5546,13 +5546,17 @@ function bind() {
   if (db && di) { db.onclick = function () { di.style.display = 'block'; di.focus(); }; di.onchange = function () { if (this.value) { S.date = this.value; if (S.screen === 'cash') loadCash(); else { loadDayRev(); render(); } } }; }
   var mb = document.getElementById('monthBtn'), mi = document.getElementById('monthIn');
   if (mb && mi) { mb.onclick = function () { mi.style.display = 'block'; mi.focus(); };
-    mi.onchange = function () { if (this.value) { S.month = this.value;
-      if (S.screen === 'expenses') loadExpenses();
-      else if (S.screen === 'channels') loadChannels();
-      else if (S.screen === 'accounts') loadAccounts();
-      else if (S.screen === 'payroll') loadPayroll();
-      else if (S.screen === 'partners') loadPartners();
-      else { loadReport(); } } }; }
+    /* تغيير الشهر لازم يعيد تحميل الشاشة اللي هو فيها (الإيرادات وغيرها)،
+       مش شاشة التقرير بس — قبل كده كان الاسم بيتغير والبيانات ما بتتغيرش. */
+    mi.onchange = function () {
+      if (!this.value) return;
+      S.month = this.value;
+      if (String(S.date).slice(0, 7) !== S.month) S.date = S.month + '-01';
+      cacheClear();
+      loadForScreen();
+      loadBal(S.branch);
+      render();
+    }; }
   var ae = document.getElementById('addExp');
   if (ae) ae.onclick = function () { S.expForm = { cat: (S.cats && S.cats[0] && S.cats[0].k) || '', date: S.date, wallet: '', link: true }; render(); };
   document.querySelectorAll('[data-ew]').forEach(function (b) {
