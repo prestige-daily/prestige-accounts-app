@@ -431,10 +431,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 152;
+var APP_VER = 153;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2027-01-01-1355-152';
+var BUILD_ID = 'b-2027-01-02-1325-153';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -1616,7 +1616,7 @@ function revGapStrip(rows, gapTotal) {
   tot = Math.round(tot * 100) / 100;
   var up = Math.abs(tot);
   return '<div class="sec"><div class="card" style="border-color:#b4552d">' +
-    '<div class="nm" style="color:#e08a5f">ناقص توزيع ' + money(up) + '</div>' +
+    '<div class="nm">فرق التوزيع <span dir="ltr">' + (tot < 0 ? '− ' : '+ ') + money(up) + '</span></div>' +
     '<div class="sub">' + (hasTerms ? 'إيراد الشهر ناقص اللي نزل المحافظ ناقص المصروفات بدون طريقة' : (fmt(list.length) + ' يوم فيهم مبلغ لسه ما نزلش محافظ')) +
       ' — إجمالي ' + money(up) + ' ج.م' + (tot < 0 ? ' (توزيع زيادة)' : '') + '.' +
       ' نفس الرقم اللي في «ميزان الفرع» فوق، من نفس الحساب.' +
@@ -4803,7 +4803,7 @@ function balanceBox() {
           (bal ? 'الفرق صفر' : signedMoney(diff)) + '</div></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         '' +
-        (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية الافتراضية</button>' : '') +
+
       '</div>' +
       '<p class="tiny">الفرق = الناتج − المفروض، لكل الحركات في كل الشهور. صفر يعني الحساب متطابق.</p>';
   }
@@ -4889,7 +4889,7 @@ function balStrip() {
       '<p class="tiny" style="margin:6px 0 0;opacity:.75">ده ميزان مطابقة — مش ربح. الربح في التقرير الشهري.</p>' +
       '<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()">' +
         '' +
-        (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية</button>' : '') +
+
       '</div>' +
     '</div>';
   }
