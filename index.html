@@ -431,10 +431,10 @@ function balAfter(m, r) {
    المفتاح: الراوت + الباراميترات (من غير adm). أي كتابة ناجحة بتفضّي الكاش كله. */
 /* نسخة الواجهة: تفضل مساوية لـ APP_VER اللي في السيرفر. أول ما السيرفر يبقى أحدث،
    شريط «فيه تحديث» بيظهر، ودوسة واحدة بتعيد تحميل الصفحة بالجديد. */
-var APP_VER = 147;
+var APP_VER = 152;
 /* بصمة النسخة: بتتكتب هنا وفي build.txt جنب الصفحة عند كل نشر.
    الصفحة بتقارن بصمتها باللي في build.txt، ولو مختلفين يظهر شريط «فيه نسخة جديدة». */
-var BUILD_ID = 'b-2027-01-02-1320-147';
+var BUILD_ID = 'b-2027-01-01-1355-152';
 /* رقم ترتيبي من البصمة: تاريخ + ساعة + رقم النسخة.
    المقارنة بيه مش نصية: أي build.txt قديم أو متأخر ما يعملش «نسخة جديدة» بالغلط. */
 function buildNum(id) {
@@ -1221,6 +1221,36 @@ function mdOpen() {
   var fe = document.getElementById('md_form');
   if (fe && fe.scrollIntoView) { try { fe.scrollIntoView({ block: 'start' }); } catch (e) {} }
 }
+/* تغيير اليوم جوه فورم أرقام اليوم: بيجيب أرقام اليوم المختار نفسه.
+   قبل كده الفورم كان بيفضل شايل أرقام اليوم اللي اتفتح عليه (مثلاً 31) لما تختار 28،
+   والحفظ كان ينقل اليوم أو يكتب أرقام يوم على يوم تاني. */
+function mdDateChange(v) {
+  var f = S.mdForm;
+  if (!f) return;
+  v = String(v || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  if (v === f.date && f.origDate === v) return;
+  f.date = v;
+  call('acctDayRev', { date: v, branch: S.branch }, function (r) {
+    if (!S.mdForm) return;
+    var one = (r && r.ok && r.day) ? r.day : null;
+    var nf;
+    if (one) {
+      nf = { date: v, origDate: v, cars: one.cars, ops: one.ops, acc: one.acc, other: one.other,
+             red: (one.red == null ? '' : one.red), pd: (one.pdroid == null ? '' : one.pdroid),
+             xy: (one.xy == null ? '' : one.xy), films: (one.mfilms == null ? '' : one.mfilms),
+             loaded: { cars: one.cars, ops: one.ops, acc: one.acc, other: one.other,
+                       red: one.red, pd: one.pdroid, xy: one.xy, films: one.mfilms },
+             split: false };
+      WALLETS.forEach(function (w) { nf[wFieldOf(w.k)] = (one[wFieldOf(w.k)] == null ? '' : one[wFieldOf(w.k)]); });
+      toast('أرقام ' + dateAr(v) + ' موجودة — بتتعدل هنا');
+    } else {
+      nf = { date: v, origDate: '', cars: '', ops: '', acc: '', other: '', red: '', pd: '', xy: '', films: '', split: false };
+      toast('يوم جديد: ' + dateAr(v) + ' — اكتب أرقامه');
+    }
+    S.mdForm = nf; render();
+  });
+}
 function mdCalc() {
   mdSync();
   var t = mdTotalNow();
@@ -1405,7 +1435,7 @@ function manualDayCard(dr) {
       '<p class="tiny" id="md_diff"></p></div>';
   }
   return '<div class="sec" id="md_form"><h2>' + (dr ? 'تعديل أرقام اليوم' : 'أرقام يوم — إدخال يدوي') + '</h2><div class="card">' +
-    '<div class="field"><label>اليوم</label><input class="inp" id="md_date" type="date" value="' + esc(f.date || S.date) + '"></div>' +
+    '<div class="field"><label>اليوم</label><input class="inp" id="md_date" type="date" value="' + esc(f.date || S.date) + '" onchange="mdDateChange(this.value)"></div>' +
     '<div class="two">' +
       inp('md_cars', 'عدد السيارات في اليوم', f.cars, 'numeric') +
       inp('md_ops', 'إجمالي إيراد العمليات', f.ops) +
@@ -1434,7 +1464,7 @@ function manualDayCard(dr) {
     })() +
     '<button class="ghost" onclick="mdSplitToggle()" style="width:100%;margin-top:10px">' +
       (f.split ? '− توزيع على قنوات الدفع' : '+ توزيع على قنوات الدفع (اختياري)') + '</button>' +
-    (f.split ? splitBox : '<p class="tiny">من غير توزيع: مفيش مبلغ بينزل محفظة. ولو وزّعت جزء بس، الجزء ده هو اللي ينزل محافظ والباقي يفضل من غير محفظة (مثلاً جزء اتصرف مصروفات). ميزان الفرع هيوريك الفرق.</p>') +
+    (f.split ? splitBox : '<p class="tiny">من غير توزيع: مفيش مبلغ بينزل محفظة. ولو وزّعت جزء بس، الجزء ده هو اللي ينزل محافظ والباقي يفضل من غير محفظة.</p>') +
     '<button class="primary" onclick="mdSave()" style="margin-top:10px">حفظ أرقام اليوم</button>' +
     '<button class="ghost" onclick="S.mdForm=null;render()" style="width:100%;margin-top:8px">إلغاء</button>' +
     '<p class="tiny">عدد السيارات استرشادي — مش بيدخل في أي مبلغ. الفلوس = عمليات + اكسسوارات + إيرادات أخرى، ' +
@@ -1443,6 +1473,13 @@ function manualDayCard(dr) {
 }
 function mdSave() {
   var f = S.mdForm || {};
+  /* حارس: اليوم اتغيّر والفورم لسه شايل أرقام يوم تاني — نحمّل أرقام اليوم المختار الأول */
+  var wantDate = mdVal('md_date') || S.date;
+  if (f.date && wantDate !== f.date) {
+    mdDateChange(wantDate);
+    toast('جبت أرقام ' + dateAr(wantDate) + ' — راجعها واضغط حفظ');
+    return;
+  }
   function keep(id, k) {
     var v = mdVal(id);
     if (String(v).trim() !== '') return v;
@@ -1483,9 +1520,7 @@ function mdSave() {
       var moved = r && r.movedFrom;
       toast(moved
         ? ('اتنقل اليوم من ' + moved.from + ' لـ ' + moved.to + ' واتحفظ ✓')
-        : (gap > 0.009
-          ? ('اتحفظ اليوم ✓ — بس فاضل ' + moneyTxt(gap) + ' من الإجمالي ما نزلش محافظ، فالميزان مش متوازن. كمّل التوزيع من الشريط.')
-          : 'اتحفظ ✓ والميزان متوازن'));
+        : 'اتحفظ ✓');
       if (S.screen === 'rev') { loadRev(); loadDayRev(); }
       return;
     }
@@ -1550,6 +1585,7 @@ function mdEditSplit(date) {
   mdDistLoad(date);
 }
 function revGapStrip(rows, gapTotal) {
+  return '';
   /* الرقم هنا والعنوان فوق من نفس المصدر: acctBalance.
      مفيش حساب تاني في الواجهة، والرقمين عمرهم ما يختلفوا. */
   var bal = (S.bal && S.bal.ok) ? S.bal : null;
@@ -1580,7 +1616,7 @@ function revGapStrip(rows, gapTotal) {
   tot = Math.round(tot * 100) / 100;
   var up = Math.abs(tot);
   return '<div class="sec"><div class="card" style="border-color:#b4552d">' +
-    '<div class="nm">فرق التوزيع <span dir="ltr">' + (tot < 0 ? '− ' : '+ ') + money(up) + '</span></div>' +
+    '<div class="nm" style="color:#e08a5f">ناقص توزيع ' + money(up) + '</div>' +
     '<div class="sub">' + (hasTerms ? 'إيراد الشهر ناقص اللي نزل المحافظ ناقص المصروفات بدون طريقة' : (fmt(list.length) + ' يوم فيهم مبلغ لسه ما نزلش محافظ')) +
       ' — إجمالي ' + money(up) + ' ج.م' + (tot < 0 ? ' (توزيع زيادة)' : '') + '.' +
       ' نفس الرقم اللي في «ميزان الفرع» فوق، من نفس الحساب.' +
@@ -1630,16 +1666,12 @@ function viewRev() {
       kpi('أفلام حماية', money(t.mfilms)) +
       kpi('عدد السيارات', '<span dir="ltr">' + fmt(t.cars) + '</span>') +
     '</div></div></div>';
-  if (d && d.rows) body += revGapStrip(d.rows, d.gapTotal);
   body += '<div class="sec"><h2>أيام الشهر</h2><div class="card">' +
     '<p class="tiny" style="margin-bottom:8px">كل الأرقام هنا بتتكتب بالإيد.</p>' +
     (!d ? '<div class="spin"></div>' : (d.rows && d.rows.length) ? d.rows.map(function (x) {
       var man = String(x.src) === 'manual';
-      var gap = (typeof x.gap === 'number') ? x.gap : dayGap(x);
       return '<div class="row"><div><div class="nm">' + esc(dateAr(x.date)) +
         (man ? ' <span class="pill">تم إدخالها يدوياً</span>' : '') +
-        (gap !== 0 ? ' <span class="pill" style="border-color:#b4552d;color:#e08a5f">' +
-          (gap > 0 ? 'ناقص توزيع ' : 'زيادة توزيع ') + money(Math.abs(gap)) + '</span>' : '') +
         '</div>' +
         '<div class="sub">عمليات <span dir="ltr">' + fmt(x.opsNet) + '</span> · اكسسوارات <span dir="ltr">' + fmt(x.acc) +
         '</span> · أخرى <span dir="ltr">' + fmt(x.other) +
@@ -3948,8 +3980,7 @@ function viewReport() {
   var h = body +
     '<div class="hero"><div class="lbl">صافي ربح ' + esc(S.branch) + ' · ' + esc(monthAr(S.month)) + '</div>' +
       '<div class="big ' + (num(p.net) < 0 ? 'amt red' : '') + '">' + money(p.net) + '<span>ج.م</span></div>' +
-      '<div class="sub">إيراد ' + fmt(p.revenueAll) + ' · مصروفات ' + fmt(p.costTotal) +
-      (p.beforeStart ? ' · <span class="pill">قبل ١ يناير ٢٠٢٧ — عرض فقط</span>' : '') + '</div></div>';
+      '<div class="sub">إيراد ' + fmt(p.revenueAll) + ' · مصروفات ' + fmt(p.costTotal) + '</div></div>';
 
   h += '<div class="sec"><h2>قائمة الدخل</h2><div class="card"><div class="tblwrap narrow"><table class="tbl">' +
     '<tr><th>البند</th><th>المبلغ</th></tr>' +
@@ -4766,28 +4797,17 @@ function balanceBox() {
         '<div class="val">' + money(d.seed) + '</div></div>') : '') +
       '<div class="row" style="background:#141414;margin-top:10px"><div class="nm">مجموع (محافظ + مصروفات + عمولات' + (num(d.seed) ? ' + تسوية' : '') + ')</div>' +
         '<div class="val">' + money(d.sum) + '</div></div>' +
-      (num(d.gap) > 0.009
-        ? ('<div class="row" style="border-color:#b4552d;background:rgba(180,85,45,.10);margin-top:8px">' +
-            '<div class="nm">ناقص توزيع</div>' +
-            '<div class="val" style="color:#e08a5f">' + money(d.gap) + '</div></div>')
-        : (num(d.gap) < -0.009
-          ? ('<div class="row" style="border-color:#b4552d;background:rgba(180,85,45,.10);margin-top:8px">' +
-              '<div class="nm">زيادة توزيع</div>' +
-              '<div class="val" style="color:#e08a5f">' + money(Math.abs(num(d.gap))) + '</div></div>')
-          : '')) +
       '<div class="row" style="' + (bal ? 'border-color:#2f6b3a;background:rgba(47,107,58,.12)' : 'border-color:#6b5a2f') + ';margin-top:8px">' +
         '<div class="nm">' + (bal ? 'متوازن ✓' : 'فرق الحساب') + '</div>' +
         '<div class="val" style="' + (bal ? 'color:#7ddc8f' : 'color:#c9c2ad') + '">' +
-          (bal ? 'الفرق صفر' : money(diff)) + '</div></div>' +
+          (bal ? 'الفرق صفر' : signedMoney(diff)) + '</div></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         '' +
-
+        (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية الافتراضية</button>' : '') +
       '</div>' +
-      (bal ? '' : '<p class="tiny">الفرق = المفروض − الناتج. ' +
-        'لو الفرق سالب يبقى فيه فلوس خرجت من قناة من غير ما تتسجل مصروف (قيد ناقص) — بيتحسب في رصيد القناة بس. ' +
-        'أول ما المصروف يتسجل في تاب المصروفات بيرجع صفر. ولو موجب يبقى فيه إيراد لسه ما دخلش محفظة.</p>');
+      '<p class="tiny">الفرق = الناتج − المفروض، لكل الحركات في كل الشهور. صفر يعني الحساب متطابق.</p>';
   }
-  return '<div class="card" style="margin-top:12px"><div class="balh">ميزان الفرع · ' + esc(monthAr(m)) + '</div>' +
+  return '<div class="card" style="margin-top:12px"><div class="balh">ميزان الفرع · كل الشهور</div>' +
     '<div class="chips" style="margin:8px 0">' + chips + '</div>' + inner + '</div>';
 }
 function balSeedSet() {
@@ -4827,6 +4847,12 @@ function balSeedClear() {
 }
 /* شريط ميزان الفرع: جوّه الفرع، لاصق فوق، وبيبان في كل التابات.
    مضغوط عشان ماياكلش الشاشة على الموبايل — يفتح التفاصيل لما تدوس عليه. */
+/* الميزان بيتعرض رقم بإشارة: + لو موجب، − لو سالب، وصفر لو متطابق. مفيش أي كلام عن التوزيع. */
+function signedMoney(v) {
+  v = num(v);
+  if (Math.abs(v) < 0.01) return '0';
+  return (v > 0 ? '+ ' : '− ') + money(Math.abs(v));
+}
 function balStrip() {
   var d = S.bal;
   var open = !!S.balOpen;
@@ -4834,13 +4860,12 @@ function balStrip() {
   var bal = d && d.ok && Math.abs(diff) < 0.01;
   var gap = d && d.ok ? num(d.gap) : 0;
   var state = !d ? 'بيتحسب…'
-    : (d.ok === false ? 'مش قادر أحسب دلوقتي — دوس تحديث'
-    : (Math.abs(gap) > 0.009 ? ('ناقص توزيع ' + money(gap))
-    : (bal ? 'متوازن ✓' : ('فرق الميزان ' + money(diff)))));
-  var color = !d || d.ok === false ? '#8f8a7d' : (bal ? '#7ddc8f' : '#e08a5f');
+    : (d.ok === false ? 'مش قادر أحسب دلوقتي — دوس تحديث' : signedMoney(diff));
+  var color = !d || d.ok === false ? '#8f8a7d' : (Math.abs(diff) < 0.01 ? '#7ddc8f' : '#e08a5f');
   var h = '<div class="balstrip" onclick="' + ((!d || d.ok === false) ? 'loadBal(S.branch)' : ('S.balOpen=!S.balOpen;render()')) + '">' +
     '<div class="bs1"><span class="bsn">ميزان الفرع</span>' +
-      (d && d.ok ? ('<span class="bsv">إيراد ' + money(d.revenue) + '</span>' +
+      /* الشريط المطوي: رقم بإشارة بس. تفاصيل الإيراد/المحافظ/المصروفات بتبان لما يتفتح. */
+      (d && d.ok && open ? ('<span class="bsv">إيراد ' + money(d.revenue) + '</span>' +
         '<span class="bsv">محافظ ' + money(d.wallets) + '</span>' +
         '<span class="bsv">مصروفات ' + money(d.cost) + '</span>' +
         (num(d.owed) ? '<span class="bsv">مستحق ' + money(d.owed) + '</span>' : '')) : '') +
@@ -4858,16 +4883,13 @@ function balStrip() {
       (num(d.chanComm) ? '<div class="bsr"><span>عمولات قنوات</span><b>' + money(d.chanComm) + '</b></div>' : '') +
       (num(d.revExpPaid) ? '<div class="bsr"><span>مصروفات من إيراد اليوم (ما خرجتش من قناة)</span><b>' + money(d.revExpPaid) + '</b></div>' : '') +
       '<div class="bsr" style="border-top:1px solid #6b5a2f"><span>الناتج = الإيراد − الأرصدة</span><b>' + money(d.result) + '</b></div>' +
-      '<div class="bsr"><span>' + (Math.abs(num(d.diff)) < 0.01 ? 'متوازن ✓' : 'فرق الميزان') + '</span><b style="color:' + (Math.abs(num(d.diff)) < 0.01 ? '#7ddc8f' : '#e08a5f') + '">' + (Math.abs(num(d.diff)) < 0.01 ? 'صفر' : money(d.diff)) + '</b></div>' +
+      '<div class="bsr"><span>' + (Math.abs(num(d.diff)) < 0.01 ? 'متوازن ✓' : 'فرق الميزان') + '</span><b style="color:' + (Math.abs(num(d.diff)) < 0.01 ? '#7ddc8f' : '#e08a5f') + '">' + (Math.abs(num(d.diff)) < 0.01 ? 'صفر' : signedMoney(num(d.diff))) + '</b></div>' +
       '<p class="tiny" style="margin:4px 0 0">الناتج المفروض يساوي اللي خرج من القنوات + عمولات اليوم (' + fmt(num(d.expected)) + '). مفيش مستحق في الميزان: أي مصروف خرج من قناة بينقص رصيدها وبس، فمش بيتخصم مرتين.</p>' +
-      ((Math.abs(gap) > 0.009 && Math.abs(gap - diff) > 0.009)
-        ? '<p class="tiny" style="margin:4px 0 0">«ناقص التوزيع» (' + fmt(gap) + ') و«فرق الحساب» (' + fmt(diff) + ') رقمين مختلفين عن قصد: الأول مبلغ إيراد مسجل ما نزلش محافظ، والتاني بيدخل فيه المصروفات والعمولات وأرصدة أول المدة.</p>'
-        : '') +
       (S.balMsg ? ('<p class="tiny" style="color:' + (S.balMsgBad ? '#e08a5f' : '#7ddc8f') + ';margin:6px 0 0">' + esc(S.balMsg) + '</p>') : '') +
       '<p class="tiny" style="margin:6px 0 0;opacity:.75">ده ميزان مطابقة — مش ربح. الربح في التقرير الشهري.</p>' +
       '<div style="display:flex;gap:8px;margin-top:8px" onclick="event.stopPropagation()">' +
         '' +
-
+        (num(d.seed) ? '<button class="ghost" onclick="balSeedClear()" style="flex:1;border-color:#b4552d;color:#e08a5f">شيل التسوية</button>' : '') +
       '</div>' +
     '</div>';
   }
@@ -4875,7 +4897,9 @@ function balStrip() {
 }
 function balFrom(r, b) {
   return { ok: true, branch: b, revenue: num(r.revenue), wallets: num(r.wallets), cost: num(r.cost),
-                comm: num(r.comm), seed: num(r.seed), sum: num(r.sum), diff: num(r.diff),
+                comm: num(r.comm), seed: num(r.seed), sum: num(r.sum),
+                /* الرقم المعروض بإشارته: الناتج − المفروض. مصروف بدون طريقة = سالب. */
+                diff: (r.diffRaw === undefined || r.diffRaw === null) ? (0 - num(r.diff)) : num(r.diffRaw),
                 advOut: num(r.advOut), costPaid: num(r.costPaid), revExpPaid: num(r.revExpPaid),
                 outTotal: num(r.outTotal), result: num(r.result), expected: num(r.expected),
                 dayComm: num(r.dayComm), chanComm: num(r.chanComm),
@@ -5524,13 +5548,17 @@ function bind() {
   if (db && di) { db.onclick = function () { di.style.display = 'block'; di.focus(); }; di.onchange = function () { if (this.value) { S.date = this.value; if (S.screen === 'cash') loadCash(); else { loadDayRev(); render(); } } }; }
   var mb = document.getElementById('monthBtn'), mi = document.getElementById('monthIn');
   if (mb && mi) { mb.onclick = function () { mi.style.display = 'block'; mi.focus(); };
-    mi.onchange = function () { if (this.value) { S.month = this.value;
-      if (S.screen === 'expenses') loadExpenses();
-      else if (S.screen === 'channels') loadChannels();
-      else if (S.screen === 'accounts') loadAccounts();
-      else if (S.screen === 'payroll') loadPayroll();
-      else if (S.screen === 'partners') loadPartners();
-      else { loadReport(); } } }; }
+    /* تغيير الشهر لازم يعيد تحميل الشاشة اللي هو فيها (الإيرادات وغيرها)،
+       مش شاشة التقرير بس — قبل كده كان الاسم بيتغير والبيانات ما بتتغيرش. */
+    mi.onchange = function () {
+      if (!this.value) return;
+      S.month = this.value;
+      if (String(S.date).slice(0, 7) !== S.month) S.date = S.month + '-01';
+      cacheClear();
+      loadForScreen();
+      loadBal(S.branch);
+      render();
+    }; }
   var ae = document.getElementById('addExp');
   if (ae) ae.onclick = function () { S.expForm = { cat: (S.cats && S.cats[0] && S.cats[0].k) || '', date: S.date, wallet: '', link: true }; render(); };
   document.querySelectorAll('[data-ew]').forEach(function (b) {
@@ -6286,18 +6314,18 @@ function bind() {
       });
     };
   });
-  /* حركة اليوم المسجل: المسح بيرجّع خانة اليوم في القناة دي صفر — اليوم يبان ناقص توزيع */
+  /* حركة اليوم المسجل: المسح بيرجّع خانة اليوم في القناة دي صفر */
   document.querySelectorAll('[data-delday]').forEach(function (b) {
     b.onclick = function () {
       var one = findMove_(this.getAttribute('data-delday'));
       if (!one) { toast('الحركة مش موجودة'); return; }
-      if (!confirm('هتتشال الحركة من دفتر القناة و توزيع اليوم هيرجع صفر — اليوم هيبان ناقص توزيع.')) return;
+      if (!confirm('هتتشال الحركة من دفتر القناة.')) return;
       var fld = { cash: 'netCash', fawry: 'fawry', valu: 'valu', credit: 'credit', amaan: 'amaan' }[one.wallet || S.wallet] || '';
       if (!fld) { toast('المحفظة مش معروفة'); return; }
       var d = String(one.ref || one.date).split('#')[0];
       call('acctDayRevEdit', { date: d, branch: S.branch, field: fld, value: 0, note: 'مسح حركة اليوم من دفتر القناة' }, function (r) {
         if (r && r.ok) {
-          toast('اتحذفت — اليوم بقى ناقص توزيع ' + money(one.amount));
+          toast('اتحذفت ✓');
           cacheClear(); loadForScreen();
           if (typeof loadBal === 'function') loadBal(S.branch);
           return;
